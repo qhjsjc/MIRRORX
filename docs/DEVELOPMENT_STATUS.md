@@ -7,7 +7,7 @@
 - DXGI Desktop Duplication capture and D3D11 BGRA-to-NV12 GPU video conversion.
 - NVIDIA Video Codec SDK-backed Direct3D 11 H.264 NVENC adapter source, enabled with `MIRRORX_NVENC_SDK_ROOT`.
 - H.264 Annex-B frame packets with width, height, and presentation timestamp metadata.
-- Android SurfaceView video output with MediaCodec configuration from SPS/PPS.
+- Android SurfaceView video output with MediaCodec configuration from SPS/PPS; decoder restarts wait for a fresh SPS/PPS + IDR access unit.
 - Remote pointer movement, tap-to-click, long-press right-click, drag-and-drop, two-finger wheel scrolling, physical keyboard keys, and soft-keyboard Unicode text input.
 - Android connect/disconnect control, bounded connect timeout, reconnect attempts, and input-only status handling.
 - DXGI device-loss recovery and capture/converter/encoder reinitialization after display resolution changes.
@@ -32,7 +32,7 @@ The following are intentionally reserved for the final test phase:
 - Complete final code review and resolve any CI build errors.
 - Improve video decoder recovery around keyframes, dropped frames, and surface lifecycle.
 - Finish first-run connection guidance, firewall setup, and final Windows server packaging.
-- Prepare a repeatable final device-test checklist and release artifacts.
+- Prepare a repeatable final device-test checklist and release artifacts (checklist document added).
 
 ## Network and privacy
 
