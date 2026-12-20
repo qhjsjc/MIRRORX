@@ -27,3 +27,9 @@ TCP port: `47990`. All integer fields are little-endian. The current protocol ve
 - `4 Status`: UTF-8 status string.
 
 The C++ protocol header contains compile-time size assertions for every fixed-size wire structure. This is a development protocol, not a stable public specification.
+
+## Remote relay transport
+
+Remote mode does not change the framed MIRRORX packet format above. The Windows PC's relay agent bridges its loopback TCP connection to a binary WebSocket connection. The Android app sends complete framed packets as binary WebSocket messages and reads the reverse byte stream through a buffered input stream. The relay forwards binary payloads unchanged.
+
+The relay endpoint is `/ws?role=pc|android&code=NNNNNNNN`. The PC role must register first; Android joins an online PC using the same 8-digit temporary code. The public endpoint must use WSS (TLS). The relay is a transport bridge, not an end-to-end encrypted media service.
