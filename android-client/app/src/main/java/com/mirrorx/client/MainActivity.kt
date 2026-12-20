@@ -19,6 +19,9 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private lateinit var host: EditText
     private lateinit var port: EditText
     private lateinit var pin: EditText
+    private lateinit var displayIndex: EditText
+    private lateinit var fps: EditText
+    private lateinit var bitrate: EditText
     private lateinit var status: TextView
     private lateinit var connectButton: Button
     private lateinit var preview: SurfaceView
@@ -40,6 +43,9 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         host = EditText(this).apply { hint = "PC IP address"; setText("192.168.0.10") }
         port = EditText(this).apply { hint = "Port"; setText("47990"); inputType = 2 }
         pin = EditText(this).apply { hint = "6-digit pairing PIN"; inputType = 2 }
+        displayIndex = EditText(this).apply { hint = "Monitor index (0 = main)"; setText("0"); inputType = 2 }
+        fps = EditText(this).apply { hint = "Frame rate (15 / 30 / 60)"; setText("60"); inputType = 2 }
+        bitrate = EditText(this).apply { hint = "Video bitrate Kbps (1000–50000)"; setText("12000"); inputType = 2 }
         status = TextView(this).apply { text = "Connect your PC and tablet to the same network." }
         preview = SurfaceView(this).apply { holder.addCallback(this@MainActivity) }
         preview.isFocusableInTouchMode = true
@@ -86,6 +92,9 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         root.addView(host)
         root.addView(port)
         root.addView(pin)
+        root.addView(displayIndex)
+        root.addView(fps)
+        root.addView(bitrate)
         root.addView(connectButton)
         root.addView(status)
         root.addView(preview, LinearLayout.LayoutParams(
@@ -116,9 +125,15 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         val address = host.text.toString().trim()
         val portNumber = port.text.toString().toIntOrNull()
         val pinNumber = pin.text.toString().toIntOrNull()
+        val displayNumber = displayIndex.text.toString().toIntOrNull()
+        val fpsNumber = fps.text.toString().toIntOrNull()
+        val bitrateNumber = bitrate.text.toString().toIntOrNull()
         if (address.isBlank() || portNumber == null || portNumber !in 1..65535 ||
-            pinNumber == null || pinNumber !in 100000..999999) {
-            status.text = "Check the IP, port, and six-digit PIN."
+            pinNumber == null || pinNumber !in 100000..999999 ||
+            displayNumber == null || displayNumber !in 0..15 ||
+            fpsNumber !in listOf(15, 30, 60) ||
+            bitrateNumber == null || bitrateNumber !in 1000..50000) {
+            status.text = "Check the connection details, monitor, FPS, and bitrate."
             return
         }
         connecting = true
@@ -137,8 +152,9 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                         }.use { socket ->
                             activeSocket = socket
                             socket.soTimeout = 10000
-                            val payload = ByteBuffer.allocate(6).order(ByteOrder.LITTLE_ENDIAN)
-                                .putInt(pinNumber).putShort(1).array()
+                            val payload = ByteBuffer.allocate(14).order(ByteOrder.LITTLE_ENDIAN)
+                                .putInt(pinNumber).putShort(2).putShort(displayNumber.toShort())
+                                .putShort(fpsNumber.toShort()).putInt(bitrateNumber).array()
                             writePacket(socket, 1, payload)
                             val (type, response) = readPacket(socket)
                             if (type != 4) throw IllegalStateException("Unexpected pairing response")
