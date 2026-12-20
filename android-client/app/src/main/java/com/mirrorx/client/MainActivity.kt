@@ -293,8 +293,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 activeSocket = null
                 connecting = false
                 disconnectRequested = false
-                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 runOnUiThread {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     connectButton.text = "Connect"
                     connectButton.isEnabled = true
                 }
