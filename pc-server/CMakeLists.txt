@@ -23,7 +23,7 @@ target_include_directories(mirrorx-server PRIVATE include)
 target_link_libraries(mirrorx-server PRIVATE ws2_32 d3d11 dxgi)
 target_compile_definitions(mirrorx-server PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
 
-# The SDK is intentionally optional until its version-specific API adapter is completed.
+# The SDK is optional; when present, compile the Direct3D 11 NVENC adapter.
 set(MIRRORX_NVENC_SDK_ROOT "" CACHE PATH "NVIDIA Video Codec SDK root directory")
 if(MIRRORX_NVENC_SDK_ROOT)
   find_path(MIRRORX_NVENC_INCLUDE_DIR nvEncodeAPI.h
