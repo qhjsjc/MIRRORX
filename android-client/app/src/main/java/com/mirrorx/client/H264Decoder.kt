@@ -33,31 +33,36 @@ class H264Decoder(private val surface: Surface) {
 
     @Synchronized
     fun queueAccessUnit(data: ByteArray, width: Int, height: Int, presentationTimeUs: Long) {
-        if (codec == null || width != currentWidth || height != currentHeight) {
-            val (sps, pps) = extractSpsPps(data)
-            if (sps == null || pps == null) return
-            start(width, height, sps, pps)
-        }
-        val decoder = codec ?: return
-        val inputIndex = decoder.dequeueInputBuffer(10_000)
-        if (inputIndex >= 0) {
-            val input = decoder.getInputBuffer(inputIndex)
-            if (input != null && data.size <= input.capacity()) {
-                input.clear()
-                input.put(data)
-                decoder.queueInputBuffer(inputIndex, 0, data.size, presentationTimeUs, 0)
-            } else {
-                decoder.queueInputBuffer(inputIndex, 0, 0, presentationTimeUs, 0)
+        try {
+            if (codec == null || width != currentWidth || height != currentHeight) {
+                val (sps, pps) = extractSpsPps(data)
+                // Wait for the next parameter-set/IDR access unit after a reset.
+                if (sps == null || pps == null) return
+                start(width, height, sps, pps)
             }
-        }
-        val info = MediaCodec.BufferInfo()
-        while (true) {
-            val outputIndex = decoder.dequeueOutputBuffer(info, 0)
-            if (outputIndex < 0) break
-            decoder.releaseOutputBuffer(outputIndex, true)
+            val decoder = codec ?: return
+            val inputIndex = decoder.dequeueInputBuffer(10_000)
+            if (inputIndex >= 0) {
+                val input = decoder.getInputBuffer(inputIndex)
+                if (input != null && data.size <= input.capacity()) {
+                    input.clear()
+                    input.put(data)
+                    decoder.queueInputBuffer(inputIndex, 0, data.size, presentationTimeUs, 0)
+                } else {
+                    decoder.queueInputBuffer(inputIndex, 0, 0, presentationTimeUs, 0)
+                }
+            }
+            val info = MediaCodec.BufferInfo()
+            while (true) {
+                val outputIndex = decoder.dequeueOutputBuffer(info, 0)
+                if (outputIndex < 0) break
+                decoder.releaseOutputBuffer(outputIndex, true)
+            }
+        } catch (_: Exception) {
+            // Recover at the next repeated SPS/PPS + IDR rather than killing TCP.
+            stop()
         }
     }
-
     private fun extractSpsPps(data: ByteArray): Pair<ByteArray?, ByteArray?> {
         var sps: ByteArray? = null
         var pps: ByteArray? = null
