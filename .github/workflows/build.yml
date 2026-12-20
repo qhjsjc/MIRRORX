@@ -15,23 +15,16 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
-      # Windows rejects a trailing dot in path components. The runner may not
-      # pre-create GITHUB_WORKSPACE for this repository name, so create it first.
-      - name: Prepare Windows workspace
-        shell: pwsh
-        run: New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE" | Out-Null
       - uses: actions/checkout@v4
-        with:
-          path: source
       - name: Configure CMake
-        run: cmake -S source/pc-server -B source/build/pc-server -A x64
+        run: cmake -S pc-server -B build/pc-server -A x64
       - name: Build Windows server
-        run: cmake --build source/build/pc-server --config Release
+        run: cmake --build build/pc-server --config Release
       - name: Upload Windows server
         uses: actions/upload-artifact@v4
         with:
           name: mirrorx-windows-server
-          path: source/build/pc-server/Release/mirrorx-server.exe
+          path: build/pc-server/Release/mirrorx-server.exe
           if-no-files-found: error
           retention-days: 14
 
@@ -48,7 +41,6 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          # The default "tools" package is obsolete and no longer exists.
           packages: platform-tools
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
