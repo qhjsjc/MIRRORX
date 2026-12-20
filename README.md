@@ -15,7 +15,7 @@ Windows 11 PC to Android tablet screen mirroring and remote-control application.
 - Android connection settings for monitor index, target FPS (15/30/60), and video bitrate (1,000–50,000 Kbps), negotiated through protocol version 2.
 - DXGI device-loss recovery and capture/encoder reinitialization after display resolution changes.
 - Wi-Fi TCP transport and ADB reverse USB helper.
-- Windows and Android CI builds with downloadable build artifacts.
+- Windows and Android CI builds with downloadable build artifacts (30-day retention).
 
 ## Current validation boundary
 
