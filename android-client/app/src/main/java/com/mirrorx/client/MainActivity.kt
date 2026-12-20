@@ -222,7 +222,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                         } else {
                             TcpMirrorConnection(address, portNumber!!)
                         }
-                        connection = active\n                        activeConnection = active
+                        connection = active
+                        activeConnection = active
                         val payload = ByteBuffer.allocate(14).order(ByteOrder.LITTLE_ENDIAN)
                             .putInt(pinNumber!!).putShort(2).putShort(displayNumber.toShort())
                             .putShort(fpsNumber.toShort()).putInt(bitrateNumber).array()
