@@ -15,7 +15,8 @@ echo Local IPv4 addresses:
 ipconfig | findstr /i "IPv4"
 echo.
 echo Connect the Android tablet to the same trusted private Wi-Fi network.
-echo Allow MIRRORX through Windows Firewall on Private networks only.
+echo If Windows Firewall blocks the connection, run scripts\setup-firewall.bat.
+echo The firewall helper allows TCP 47990 on Private networks only.
 echo The pairing PIN will be printed by the server below.
 echo.
 "%SERVER%" %*
