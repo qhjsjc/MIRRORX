@@ -10,8 +10,9 @@ Windows 11 PC to Android tablet screen mirroring and remote-control application.
 - NVIDIA NVENC H.264 encoder adapter using the Video Codec SDK API when the SDK headers are configured.
 - H.264 Annex-B frame packets with frame dimensions and presentation timestamps.
 - Android SurfaceView video output using MediaCodec, configured from H.264 SPS/PPS parameter sets.
-- Touch-based pointer movement, tap-to-left-click, long-press right-click, two-finger wheel scrolling, and keyboard input.
+- Touch-based pointer movement, drag-and-drop, tap-to-left-click, long-press right-click, two-finger wheel scrolling, physical keyboard input, and Android soft-keyboard Unicode text input.
 - Connection timeout, retry, connect/disconnect control, and input-only status handling.
+- Android connection settings for monitor index, target FPS (15/30/60), and video bitrate (1,000–50,000 Kbps), negotiated through protocol version 2.
 - DXGI device-loss recovery and capture/encoder reinitialization after display resolution changes.
 - Wi-Fi TCP transport and ADB reverse USB helper.
 - Windows and Android CI build workflows.
@@ -68,10 +69,12 @@ cmake --build build/pc-server --config Release
 .\\build\\pc-server\\Release\\mirrorx-server.exe --display=0 --fps=60 --bitrate=12000
 ```
 
-Available settings:
-- `--display=N`: DXGI output index.
-- `--fps=15|30|60`: target frame rate.
-- `--bitrate=1000..50000`: H.264 bitrate in Kbps when NVENC is enabled.
+Available settings in the Android connection screen:
+- Monitor index: DXGI output index (0 is usually the primary monitor).
+- FPS: 15, 30, or 60.
+- Video bitrate: 1,000–50,000 Kbps when NVENC is enabled.
+
+The Windows command-line options `--display=N`, `--fps=15|30|60`, and `--bitrate=1000..50000` provide server-side defaults; Android session settings take precedence.
 
 Android client:
 
