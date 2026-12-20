@@ -9,6 +9,7 @@ Windows 11 PC to Android tablet screen mirroring and remote-control prototype.
 - GPU video-processor conversion from captured BGRA frames to NV12.
 - Frame packet pipeline that passes NV12 textures to the H.264 encoder interface.
 - Android SurfaceView preview, framed TCP video receive loop, and MediaCodec decoder.
+- Initial touch-to-mouse remote input packet path (needs real-device validation).
 - GitHub Actions build checks for the Windows C++ server and Android client.
 
 ## Important status
@@ -36,7 +37,7 @@ gradle -p android-client assembleDebug
 
 ## Security
 
-The six-digit PIN is a development pairing gate only. The TCP session is not encrypted or authenticated cryptographically. Do not expose this prototype to the public internet. Before release, add authenticated key exchange, encrypted sessions, replay protection, rate limiting, and explicit remote-input consent.
+This is a personal-use prototype and encrypted sessions are intentionally not included. The six-digit PIN is only a basic pairing gate; use only on a trusted private Wi-Fi network. Do not expose the server to the public internet or configure public port forwarding.
 
 ## Performance terminology
 
