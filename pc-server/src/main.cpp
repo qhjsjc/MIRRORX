@@ -21,7 +21,8 @@ int main(int argc, char* argv[]) {
     unsigned int displayIndex = 0;
     unsigned int targetFps = 60;
     unsigned int bitrateKbps = 12000;
-    std::uint32_t requestedPin = 0;\n    bool loopbackOnly = false;
+    std::uint32_t requestedPin = 0;
+    bool loopbackOnly = false;
     for (int i = 1; i < argc; ++i) {
         const std::string option(argv[i]);
         try {
