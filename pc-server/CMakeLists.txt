@@ -16,6 +16,7 @@ add_executable(mirrorx-server
   src/NvencEncoder.cpp
   src/D3D11VideoConverter.cpp
   src/FramePipeline.cpp
+  src/InputController.cpp
 )
 
 target_include_directories(mirrorx-server PRIVATE include)
