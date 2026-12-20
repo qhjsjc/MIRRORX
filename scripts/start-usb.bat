@@ -23,7 +23,7 @@ echo Checking connected Android devices...
 adb devices
 echo.
 echo Creating USB tunnel: tablet localhost:47990 -^> PC localhost:47990
-adb forward tcp:47990 tcp:47990
+adb reverse tcp:47990 tcp:47990
 if errorlevel 1 (
   echo Could not create ADB port forwarding.
   pause
@@ -37,5 +37,5 @@ set "SERVER_EXIT=%ERRORLEVEL%"
 
 echo.
 echo Removing USB tunnel...
-adb forward --remove tcp:47990
+adb reverse --remove tcp:47990
 exit /b %SERVER_EXIT%
