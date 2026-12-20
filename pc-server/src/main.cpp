@@ -12,9 +12,39 @@
 #include <string>
 #include <cstring>
 #include <random>
+#include <cstdlib>
 #pragma comment(lib, "Ws2_32.lib")
 
-int main() {
+int main(int argc, char* argv[]) {
+    unsigned int displayIndex = 0;
+    unsigned int targetFps = 60;
+    unsigned int bitrateKbps = 12000;
+    for (int i = 1; i < argc; ++i) {
+        const std::string option(argv[i]);
+        try {
+            if (option.rfind("--display=", 0) == 0)
+                displayIndex = static_cast<unsigned int>(std::stoul(option.substr(10)));
+            else if (option.rfind("--fps=", 0) == 0)
+                targetFps = static_cast<unsigned int>(std::stoul(option.substr(6)));
+            else if (option.rfind("--bitrate=", 0) == 0)
+                bitrateKbps = static_cast<unsigned int>(std::stoul(option.substr(10)));
+            else if (option == "--help") {
+                std::cout << "MIRRORX options: --display=N --fps=15|30|60 --bitrate=1000..50000\\n";
+                return 0;
+            }
+        } catch (...) {
+            std::cerr << "Invalid option value: " << option << "\\n";
+            return 2;
+        }
+    }
+    if (targetFps != 15 && targetFps != 30 && targetFps != 60) {
+        std::cerr << "FPS must be 15, 30, or 60.\\n";
+        return 2;
+    }
+    if (bitrateKbps < 1000 || bitrateKbps > 50000 || displayIndex > 15) {
+        std::cerr << "Bitrate must be 1000..50000 Kbps and display index 0..15.\\n";
+        return 2;
+    }
     WSADATA data{};
     if (WSAStartup(MAKEWORD(2, 2), &data) != 0) {
         std::cerr << "Winsock initialization failed.\n"; return 1;
@@ -59,7 +89,7 @@ int main() {
 
         if (paired) {
             mirrorx::DxgiCapture capture;
-            if (!capture.Initialize()) {
+            if (!capture.Initialize(displayIndex)) {
                 std::cerr << "DXGI Desktop Duplication initialization failed.\n";
             } else {
                 mirrorx::CapturedFrame firstFrame;
@@ -73,7 +103,7 @@ int main() {
                     mirrorx::NvencEncoder encoder;
                     if (!converter.Initialize(capture.Device(), width, height)) {
                         std::cerr << "D3D11 BGRA-to-NV12 conversion initialization failed.\n";
-                    } else if (!encoder.Initialize(capture.Device(), width, height, 60, 12000)) {
+                    } else if (!encoder.Initialize(capture.Device(), width, height, targetFps, bitrateKbps)) {
                         std::cerr << "NVENC is not ready. Install/configure the NVIDIA Video Codec SDK and complete the adapter.\n";
                     } else {
                         std::atomic<bool> inputRunning{true};
