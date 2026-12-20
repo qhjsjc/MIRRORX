@@ -9,7 +9,7 @@ namespace mirrorx {
 // The NVENC driver DLL is loaded at runtime; it is supplied by the NVIDIA driver.
 class NvencEncoder {
 public:
-    NvencEncoder() = default;
+    NvencEncoder();
     ~NvencEncoder();
     NvencEncoder(const NvencEncoder&) = delete;
     NvencEncoder& operator=(const NvencEncoder&) = delete;
