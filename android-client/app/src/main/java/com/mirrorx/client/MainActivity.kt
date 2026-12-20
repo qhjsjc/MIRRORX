@@ -32,6 +32,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private var lastTouchY = 0f
     private var downX = 0f
     private var downY = 0f
+    private var dragging = false
     private val wheelThreshold = 48f
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,10 +59,17 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                     downX = event.x
                     downY = event.y
                     lastTouchY = event.y
+                    dragging = false
                     preview.requestFocus()
                     sendInput(0, 0, nx, ny, 0)
                 }
-                android.view.MotionEvent.ACTION_POINTER_DOWN -> lastTouchY = event.y
+                android.view.MotionEvent.ACTION_POINTER_DOWN -> {
+                    if (dragging) {
+                        sendInput(1, 0, nx, ny, 1)
+                        dragging = false
+                    }
+                    lastTouchY = event.y
+                }
                 android.view.MotionEvent.ACTION_MOVE -> {
                     if (event.pointerCount >= 2) {
                         val delta = lastTouchY - event.y
@@ -70,18 +78,31 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                             lastTouchY = event.y
                         }
                     } else {
+                        val moved = kotlin.math.hypot(
+                            (event.x - downX).toDouble(), (event.y - downY).toDouble()
+                        )
+                        if (moved >= 24.0 && !dragging) {
+                            sendInput(1, 1, nx, ny, 1)
+                            dragging = true
+                        }
                         sendInput(0, 0, nx, ny, 0)
                     }
                 }
                 android.view.MotionEvent.ACTION_UP -> {
                     sendInput(0, 0, nx, ny, 0)
-                    if (kotlin.math.hypot((event.x - downX).toDouble(), (event.y - downY).toDouble()) < 24.0) {
+                    if (dragging) {
+                        sendInput(1, 0, nx, ny, 1)
+                        dragging = false
+                    } else if (kotlin.math.hypot((event.x - downX).toDouble(), (event.y - downY).toDouble()) < 24.0) {
                         val mouseButton = if (event.eventTime - event.downTime >= 500L) 2 else 1
                         sendInput(1, 1, nx, ny, mouseButton)
                         sendInput(1, 0, nx, ny, mouseButton)
                     }
                 }
-                android.view.MotionEvent.ACTION_CANCEL -> Unit
+                android.view.MotionEvent.ACTION_CANCEL -> {
+                    if (dragging) sendInput(1, 0, nx, ny, 1)
+                    dragging = false
+                }
             }
             true
         }
