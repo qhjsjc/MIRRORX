@@ -2,6 +2,7 @@
 setlocal
 set "ROOT=%~dp0.."
 set "SERVER=%ROOT%\build\pc-server\Release\mirrorx-server.exe"
+if not exist "%SERVER%" set "SERVER=%ROOT%\mirrorx-server.exe"
 
 where adb >nul 2>nul
 if errorlevel 1 (
@@ -14,7 +15,7 @@ if errorlevel 1 (
 if not exist "%SERVER%" (
   echo MIRRORX server was not found:
   echo %SERVER%
-  echo Build it first using the commands in README.md.
+  echo Build the source checkout or download the Windows bundle.
   pause
   exit /b 1
 )
