@@ -3,6 +3,7 @@ package com.mirrorx.client
 import android.app.Activity
 import android.os.Bundle
 import android.view.SurfaceHolder
+import android.view.View
 import android.view.SurfaceView
 import android.widget.Button
 import android.widget.EditText
@@ -25,6 +26,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private lateinit var textToPc: EditText
     private lateinit var status: TextView
     private lateinit var connectButton: Button
+    private lateinit var settingsPanel: LinearLayout
+    private lateinit var settingsToggle: Button
     private lateinit var preview: SurfaceView
     private var decoder: H264Decoder? = null
     @Volatile private var activeSocket: Socket? = null
@@ -42,6 +45,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             orientation = LinearLayout.VERTICAL
             setPadding(20, 24, 20, 16)
         }
+        settingsPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         host = EditText(this).apply { hint = "PC IP address"; setText("192.168.0.10") }
         port = EditText(this).apply { hint = "Port"; setText("47990"); inputType = 2 }
         pin = EditText(this).apply { hint = "6-digit pairing PIN"; inputType = 2 }
@@ -112,16 +116,20 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             text = "Connect"
             setOnClickListener { connectToPc() }
         }
-        root.addView(host)
-        root.addView(port)
-        root.addView(pin)
-        root.addView(displayIndex)
-        root.addView(fps)
-        root.addView(bitrate)
-        root.addView(textToPc)
-        root.addView(Button(this).apply {
+        settingsPanel.addView(host)
+        settingsPanel.addView(port)
+        settingsPanel.addView(pin)
+        settingsPanel.addView(displayIndex)
+        settingsPanel.addView(fps)
+        settingsPanel.addView(bitrate)
+        settingsPanel.addView(textToPc)
+        settingsPanel.addView(Button(this).apply {
             text = "Send text to PC"
             setOnClickListener {
+                if (activeSocket == null) {
+                    status.text = "Connect to the PC before sending text."
+                    return@setOnClickListener
+                }
                 val message = textToPc.text.toString()
                 message.forEach { character ->
                     sendInput(4, 1, 0f, 0f, character.code)
@@ -131,7 +139,17 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 preview.requestFocus()
             }
         })
-        root.addView(connectButton)
+        settingsPanel.addView(connectButton)
+        settingsToggle = Button(this).apply {
+            text = "Hide settings"
+            setOnClickListener {
+                val show = settingsPanel.visibility != View.VISIBLE
+                settingsPanel.visibility = if (show) View.VISIBLE else View.GONE
+                text = if (show) "Hide settings" else "Show settings"
+            }
+        }
+        root.addView(settingsPanel)
+        root.addView(settingsToggle)
         root.addView(status)
         root.addView(preview, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
@@ -196,7 +214,12 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                             if (type != 4) throw IllegalStateException("Unexpected pairing response")
                             val result = String(response, Charsets.UTF_8)
                             if (result != "PAIRING_ACCEPTED") throw IllegalStateException(result)
-                            runOnUiThread { status.text = "Paired. Waiting for video stream…" }
+                            runOnUiThread {
+                                status.text = "Paired. Waiting for video stream…"
+                                settingsPanel.visibility = View.GONE
+                                settingsToggle.text = "Show settings"
+                                preview.requestFocus()
+                            }
                             socket.soTimeout = 0
                             var lastFrameStatusAt = 0L
                             while (!socket.isClosed && connecting) {
@@ -248,6 +271,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             } catch (e: Exception) {
                 if (connecting) runOnUiThread {
                     status.text = "Disconnected: ${e.message ?: "connection closed"}"
+                    settingsPanel.visibility = View.VISIBLE
+                    settingsToggle.text = "Hide settings"
                 }
             } finally {
                 activeSocket = null
