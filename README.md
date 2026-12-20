@@ -9,18 +9,37 @@ Windows 11 PC to Android tablet screen mirroring and remote-control prototype.
 - GPU video-processor conversion from captured BGRA frames to NV12.
 - Frame packet pipeline that passes NV12 textures to the H.264 encoder interface.
 - Android SurfaceView preview, framed TCP video receive loop, and MediaCodec decoder.
-- Initial touch-to-mouse remote input packet path (needs real-device validation).
+- Remote mouse movement and tap-to-click packet path (needs real-device validation).
+- Android two-finger scrolling and common keyboard keys (needs real-device validation).
+- Windows server accepts a new client after the previous connection disconnects.
 - GitHub Actions build checks for the Windows C++ server and Android client.
 
 ## Important status
 
-**This is not yet a working screen-mirroring build.** The NVENC adapter is still a stub and returns failure. The server therefore does not transmit live video yet. The code has not been compiled on a Windows runner or Android runner in this session, and no physical-device test is claimed.
+**This is not yet a working screen-mirroring build.** The NVENC adapter is still a stub and returns failure, so live video is not transmitted yet. Latest GitHub Actions checks passed for both the Windows server and Android APK, but no physical PC/tablet connection test is claimed.
 
 ## Build requirements
 
 - Windows 10/11, Visual Studio 2022 C++ desktop workload, and CMake 3.24+.
 - Android Studio / Android SDK platform 35 and JDK 17.
 - NVIDIA Video Codec SDK for the remaining hardware encoder integration. The SDK is distributed separately by NVIDIA and is subject to its license.
+
+## Connect over USB (ADB)
+
+USB networking uses Android Debug Bridge port forwarding; it does not require a public network port.
+
+1. Enable USB debugging on the Android tablet and connect it to the Windows PC.
+2. On the PC, install Android Platform Tools and run:
+
+```powershell
+adb devices
+adb forward tcp:47990 tcp:47990
+```
+
+3. Start `mirrorx-server.exe` on the PC. In the Android app, set the host to `127.0.0.1` and port to `47990`, then enter the six-digit PIN shown by the server.
+4. To remove the forwarding rule, run `adb forward --remove tcp:47990`.
+
+For Wi-Fi, put both devices on the same trusted private network, enter the PC's local IPv4 address, and allow the server through Windows Firewall on Private networks only.
 
 ## Build
 
