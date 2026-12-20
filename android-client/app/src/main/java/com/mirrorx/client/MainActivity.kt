@@ -32,6 +32,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private var decoder: H264Decoder? = null
     @Volatile private var activeSocket: Socket? = null
     @Volatile private var connecting = false
+    @Volatile private var disconnectRequested = false
     private val outputLock = Any()
     private var lastTouchY = 0f
     private var downX = 0f
@@ -170,10 +171,11 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
 
     private fun connectToPc() {
         if (connecting) {
+            disconnectRequested = true
             activeSocket?.close()
-            connecting = false
             status.text = "Disconnecting…"
-            connectButton.text = "Connect"
+            connectButton.text = "Disconnecting…"
+            connectButton.isEnabled = false
             return
         }
         val address = host.text.toString().trim()
@@ -190,6 +192,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             status.text = "Check the connection details, monitor, FPS, and bitrate."
             return
         }
+        disconnectRequested = false
         connecting = true
         status.text = "Connecting…"
         connectButton.text = "Disconnect"
@@ -197,7 +200,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             var lastError: Exception? = null
             try {
                 for (attempt in 0..2) {
-                    if (!connecting) break
+                    if (!connecting || disconnectRequested) break
                     try {
                         Socket().apply {
                             tcpNoDelay = true
@@ -255,7 +258,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                     } catch (e: Exception) {
                         lastError = e
                         activeSocket = null
-                        if (attempt < 2 && connecting) {
+                        if (attempt < 2 && connecting && !disconnectRequested) {
                             runOnUiThread { status.text = "Connection lost. Retrying (${attempt + 1}/3)…" }
                             Thread.sleep(1000)
                         } else {
@@ -265,11 +268,11 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                         activeSocket = null
                     }
                 }
-                if (lastError == null && connecting) {
+                if (disconnectRequested || (lastError == null && connecting)) {
                     runOnUiThread { status.text = "Disconnected." }
                 }
             } catch (e: Exception) {
-                if (connecting) runOnUiThread {
+                if (connecting && !disconnectRequested) runOnUiThread {
                     status.text = "Disconnected: ${e.message ?: "connection closed"}"
                     settingsPanel.visibility = View.VISIBLE
                     settingsToggle.text = "Hide settings"
@@ -277,7 +280,11 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             } finally {
                 activeSocket = null
                 connecting = false
-                runOnUiThread { connectButton.text = "Connect" }
+                disconnectRequested = false
+                runOnUiThread {
+                    connectButton.text = "Connect"
+                    connectButton.isEnabled = true
+                }
             }
         }
     }
@@ -368,6 +375,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     }
 
     override fun onDestroy() {
+        disconnectRequested = true
         connecting = false
         activeSocket?.close()
         decoder?.stop()
