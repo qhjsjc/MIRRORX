@@ -50,6 +50,7 @@ bool StreamCapturedFrames(SOCKET client, DxgiCapture& capture,
             encoder.Shutdown();
             activeWidth = width;
             activeHeight = height;
+            SetRemoteInputBounds(capture.OutputLeft(), capture.OutputTop(), width, height);
             if (!converter.Initialize(capture.Device(), activeWidth, activeHeight) ||
                 !encoder.Initialize(capture.Device(), activeWidth, activeHeight,
                                     safeFps, bitrateKbps)) return false;
