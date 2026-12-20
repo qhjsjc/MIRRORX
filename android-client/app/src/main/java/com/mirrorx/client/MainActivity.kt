@@ -13,8 +13,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import java.io.EOFException
-import java.net.Socket
-import java.net.InetSocketAddress
+import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.concurrent.thread
@@ -33,7 +32,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private lateinit var settingsToggle: Button
     private lateinit var preview: SurfaceView
     @Volatile private var decoder: H264Decoder? = null
-    @Volatile private var activeSocket: Socket? = null
+    @Volatile private var activeConnection: MirrorConnection? = null
     @Volatile private var connecting = false
     @Volatile private var disconnectRequested = false
     private val outputLock = Any()
@@ -51,9 +50,9 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         }
         settingsPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val preferences = getSharedPreferences("mirrorx_settings", MODE_PRIVATE)
-        host = EditText(this).apply { hint = "PC IP address"; setText(preferences.getString("host", "")) }
+        host = EditText(this).apply { hint = "PC IP or relay URL (https://...)"; setText(preferences.getString("host", "")) }
         port = EditText(this).apply { hint = "Port"; setText(preferences.getString("port", "47990")); inputType = 2 }
-        pin = EditText(this).apply { hint = "6-digit pairing PIN"; inputType = 2 }
+        pin = EditText(this).apply { hint = "Local: 6 digits / Remote: 8 digits"; inputType = 2 }
         displayIndex = EditText(this).apply { hint = "Monitor index (0 = main)"; setText(preferences.getString("display", "0")); inputType = 2 }
         fps = EditText(this).apply { hint = "Frame rate (15 / 30 / 60)"; setText(preferences.getString("fps", "60")); inputType = 2 }
         bitrate = EditText(this).apply { hint = "Video bitrate Kbps (1000–50000)"; setText(preferences.getString("bitrate", "12000")); inputType = 2 }
@@ -68,7 +67,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 } else false
             }
         }
-        status = TextView(this).apply { text = "Connect your PC and tablet to the same network." }
+        status = TextView(this).apply { text = "For remote access, enter the MIRRORX relay HTTPS address and 8-digit code." }
         preview = SurfaceView(this).apply { holder.addCallback(this@MainActivity) }
         preview.isFocusableInTouchMode = true
         preview.setOnClickListener { preview.requestFocus() }
@@ -176,29 +175,32 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private fun connectToPc() {
         if (connecting) {
             disconnectRequested = true
-            activeSocket?.close()
+            activeConnection?.close()
             status.text = "Disconnecting…"
             connectButton.text = "Disconnecting…"
             connectButton.isEnabled = false
             return
         }
         val address = host.text.toString().trim()
+        val remoteMode = address.startsWith("https://", ignoreCase = true)
         val portNumber = port.text.toString().toIntOrNull()
-        val pinNumber = pin.text.toString().toIntOrNull()
+        val pinText = pin.text.toString().trim()
+        val pinNumber = pinText.toIntOrNull()
         val displayNumber = displayIndex.text.toString().toIntOrNull()
         val fpsNumber = fps.text.toString().toIntOrNull()
         val bitrateNumber = bitrate.text.toString().toIntOrNull()
-        if (address.isBlank() || portNumber == null || portNumber !in 1..65535 ||
-            pinNumber == null || pinNumber !in 100000..999999 ||
-            displayNumber == null || displayNumber !in 0..15 ||
+        val pinValid = if (remoteMode) pinNumber != null && pinNumber in 10000000..99999999
+                       else pinNumber != null && pinNumber in 100000..999999
+        if (address.isBlank() || (!remoteMode && (portNumber == null || portNumber !in 1..65535)) ||
+            !pinValid || displayNumber == null || displayNumber !in 0..15 ||
             fpsNumber == null || fpsNumber !in listOf(15, 30, 60) ||
             bitrateNumber == null || bitrateNumber !in 1000..50000) {
-            status.text = "Check the connection details, monitor, FPS, and bitrate."
+            status.text = "Check relay/IP address, pairing code, monitor, FPS, and bitrate."
             return
         }
         getSharedPreferences("mirrorx_settings", MODE_PRIVATE).edit()
             .putString("host", address)
-            .putString("port", portNumber.toString())
+            .putString("port", (portNumber ?: 47990).toString())
             .putString("display", displayNumber.toString())
             .putString("fps", fpsNumber.toString())
             .putString("bitrate", bitrateNumber.toString())
@@ -206,62 +208,60 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         disconnectRequested = false
         connecting = true
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        status.text = "Connecting…"
+        status.text = if (remoteMode) "Connecting to MIRRORX relay…" else "Connecting to PC…"
         connectButton.text = "Disconnect"
         thread(name = "MIRRORX-network") {
             var lastError: Exception? = null
+            var connection: MirrorConnection? = null
             try {
                 for (attempt in 0..2) {
                     if (!connecting || disconnectRequested) break
                     try {
-                        Socket().apply {
-                            tcpNoDelay = true
-                            keepAlive = true
-                            connect(InetSocketAddress(address, portNumber), 5000)
-                        }.use { socket ->
-                            activeSocket = socket
-                            socket.soTimeout = 10000
-                            val payload = ByteBuffer.allocate(14).order(ByteOrder.LITTLE_ENDIAN)
-                                .putInt(pinNumber).putShort(2).putShort(displayNumber.toShort())
-                                .putShort(fpsNumber.toShort()).putInt(bitrateNumber).array()
-                            writePacket(socket, 1, payload)
-                            val (type, response) = readPacket(socket)
-                            if (type != 4) throw IllegalStateException("Unexpected pairing response")
-                            val result = String(response, Charsets.UTF_8)
-                            if (result != "PAIRING_ACCEPTED") throw IllegalStateException(result)
-                            runOnUiThread {
-                                status.text = "Paired. Waiting for video stream…"
-                                settingsPanel.visibility = View.GONE
-                                settingsToggle.text = "Show settings"
-                                preview.requestFocus()
-                            }
-                            socket.soTimeout = 0
-                            var lastFrameStatusAt = 0L
-                            while (!socket.isClosed && connecting && !disconnectRequested) {
-                                val (packetType, data) = readPacket(socket)
-                                if (packetType == 4) {
-                                    val notice = String(data, Charsets.UTF_8)
-                                    if (notice == "VIDEO_UNAVAILABLE_INPUT_ONLY") {
-                                        runOnUiThread { status.text = "Paired. Video unavailable; remote input channel is ready." }
-                                    }
-                                    continue
+                        connection = if (remoteMode) {
+                            RemoteMirrorConnection.connect(address, pinText)
+                        } else {
+                            TcpMirrorConnection(address, portNumber!!)
+                        }
+                        activeConnection = connection
+                        val payload = ByteBuffer.allocate(14).order(ByteOrder.LITTLE_ENDIAN)
+                            .putInt(pinNumber!!).putShort(2).putShort(displayNumber.toShort())
+                            .putShort(fpsNumber.toShort()).putInt(bitrateNumber).array()
+                        writePacket(connection, 1, payload)
+                        val (type, response) = readPacket(connection.input)
+                        if (type != 4) throw IllegalStateException("Unexpected pairing response")
+                        val result = String(response, Charsets.UTF_8)
+                        if (result != "PAIRING_ACCEPTED") throw IllegalStateException(result)
+                        runOnUiThread {
+                            status.text = if (remoteMode) "Remote paired. Waiting for video…" else "Paired. Waiting for video stream…"
+                            settingsPanel.visibility = View.GONE
+                            settingsToggle.text = "Show settings"
+                            preview.requestFocus()
+                        }
+                        var lastFrameStatusAt = 0L
+                        while (connecting && !disconnectRequested) {
+                            val (packetType, data) = readPacket(connection.input)
+                            if (packetType == 4) {
+                                val notice = String(data, Charsets.UTF_8)
+                                if (notice == "VIDEO_UNAVAILABLE_INPUT_ONLY") {
+                                    runOnUiThread { status.text = "Paired. Video unavailable; remote input channel is ready." }
                                 }
-                                if (packetType != 2 || data.size < 16) continue
-                                val frame = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
-                                val width = frame.int
-                                val height = frame.int
-                                val pts = frame.long
-                                if (width !in 1..8192 || height !in 1..8192) continue
-                                val encoded = ByteArray(data.size - 16)
-                                frame.get(encoded)
-                                val target = decoder
-                                if (target != null && encoded.isNotEmpty()) {
-                                    target.queueAccessUnit(encoded, width, height, pts)
-                                    val now = android.os.SystemClock.elapsedRealtime()
-                                    if (now - lastFrameStatusAt >= 1000L) {
-                                        lastFrameStatusAt = now
-                                        runOnUiThread { status.text = "Receiving video: ${width}×${height}" }
-                                    }
+                                continue
+                            }
+                            if (packetType != 2 || data.size < 16) continue
+                            val frame = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
+                            val width = frame.int
+                            val height = frame.int
+                            val pts = frame.long
+                            if (width !in 1..8192 || height !in 1..8192) continue
+                            val encoded = ByteArray(data.size - 16)
+                            frame.get(encoded)
+                            val target = decoder
+                            if (target != null && encoded.isNotEmpty()) {
+                                target.queueAccessUnit(encoded, width, height, pts)
+                                val now = android.os.SystemClock.elapsedRealtime()
+                                if (now - lastFrameStatusAt >= 1000L) {
+                                    lastFrameStatusAt = now
+                                    runOnUiThread { status.text = "Receiving video: ${width}×${height}" }
                                 }
                             }
                         }
@@ -269,15 +269,15 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                         break
                     } catch (e: Exception) {
                         lastError = e
-                        activeSocket = null
+                        connection?.close()
+                        connection = null
+                        activeConnection = null
                         if (attempt < 2 && connecting && !disconnectRequested) {
                             runOnUiThread { status.text = "Connection lost. Retrying (${attempt + 1}/3)…" }
                             Thread.sleep(1000)
                         } else {
                             throw e
                         }
-                    } finally {
-                        activeSocket = null
                     }
                 }
                 if (disconnectRequested || (lastError == null && connecting)) {
@@ -290,7 +290,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                     settingsToggle.text = "Hide settings"
                 }
             } finally {
-                activeSocket = null
+                connection?.close()
+                activeConnection = null
                 decoder?.stop()
                 connecting = false
                 disconnectRequested = false
@@ -304,7 +305,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     }
 
     private fun sendTextToPc() {
-        if (activeSocket == null) {
+        if (activeConnection == null) {
             status.text = "Connect to the PC before sending text."
             return
         }
@@ -371,16 +372,13 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         runCatching { synchronized(outputLock) { writePacket(socket, 3, payload) } }
     }
 
-    private fun writePacket(socket: Socket, type: Int, payload: ByteArray) {
-        val header = ByteBuffer.allocate(10).order(ByteOrder.LITTLE_ENDIAN)
-            .putInt(0x5852494D).putShort(type.toShort()).putInt(payload.size).array()
-        synchronized(outputLock) {
-            socket.getOutputStream().apply { write(header); write(payload); flush() }
-        }
+    private fun writePacket(connection: MirrorConnection, type: Int, payload: ByteArray) {
+        val packet = ByteBuffer.allocate(10 + payload.size).order(ByteOrder.LITTLE_ENDIAN)
+            .putInt(0x5852494D).putShort(type.toShort()).putInt(payload.size).put(payload).array()
+        if (!connection.send(packet)) throw java.io.IOException("Connection send failed")
     }
 
-    private fun readPacket(socket: Socket): Pair<Int, ByteArray> {
-        val input = socket.getInputStream()
+    private fun readPacket(input: InputStream): Pair<Int, ByteArray> {
         val header = ByteArray(10)
         readFully(input, header)
         val parsed = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
@@ -406,7 +404,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         disconnectRequested = true
         connecting = false
-        activeSocket?.close()
+        activeConnection?.close()
         decoder?.stop()
         super.onDestroy()
     }
