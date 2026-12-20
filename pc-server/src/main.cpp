@@ -29,20 +29,20 @@ int main(int argc, char* argv[]) {
             else if (option.rfind("--bitrate=", 0) == 0)
                 bitrateKbps = static_cast<unsigned int>(std::stoul(option.substr(10)));
             else if (option == "--help") {
-                std::cout << "MIRRORX options: --display=N --fps=15|30|60 --bitrate=1000..50000\\n";
+                std::cout << "MIRRORX options: --display=N --fps=15|30|60 --bitrate=1000..50000\n";
                 return 0;
             }
         } catch (...) {
-            std::cerr << "Invalid option value: " << option << "\\n";
+            std::cerr << "Invalid option value: " << option << "\n";
             return 2;
         }
     }
     if (targetFps != 15 && targetFps != 30 && targetFps != 60) {
-        std::cerr << "FPS must be 15, 30, or 60.\\n";
+        std::cerr << "FPS must be 15, 30, or 60.\n";
         return 2;
     }
     if (bitrateKbps < 1000 || bitrateKbps > 50000 || displayIndex > 15) {
-        std::cerr << "Bitrate must be 1000..50000 Kbps and display index 0..15.\\n";
+        std::cerr << "Bitrate must be 1000..50000 Kbps and display index 0..15.\n";
         return 2;
     }
     WSADATA data{};
@@ -67,6 +67,8 @@ int main(int argc, char* argv[]) {
     }
     std::cout << "MIRRORX server listening on TCP 47990.\n"
               << "Temporary pairing PIN: " << pairingPin << "\n"
+              << "Capture display: " << displayIndex << ", target: " << targetFps
+              << " FPS, " << bitrateKbps << " Kbps\n"
               << "Waiting for Android client…\n";
 
     SOCKET client = INVALID_SOCKET;
