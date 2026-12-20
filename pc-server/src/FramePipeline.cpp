@@ -16,6 +16,8 @@ bool StreamCapturedFrames(SOCKET client, DxgiCapture& capture,
     auto nextFrameTime = std::chrono::steady_clock::now();
     unsigned int activeWidth = capture.OutputWidth();
     unsigned int activeHeight = capture.OutputHeight();
+    unsigned int conversionFailures = 0;
+    unsigned int encodingFailures = 0;
 
     while (maxFrames == 0 || sentFrames < maxFrames) {
         std::this_thread::sleep_until(nextFrameTime);
@@ -63,10 +65,18 @@ bool StreamCapturedFrames(SOCKET client, DxgiCapture& capture,
             std::chrono::duration_cast<std::chrono::microseconds>(
                 std::chrono::steady_clock::now().time_since_epoch()).count());
         capture.ReleaseFrame();
-        if (!converted) continue;
+        if (!converted) {
+            if (++conversionFailures >= 60) return false;
+            continue;
+        }
+        conversionFailures = 0;
 
         std::vector<std::uint8_t> encoded;
-        if (!encoder.Encode(nv12.Get(), encoded) || encoded.empty()) continue;
+        if (!encoder.Encode(nv12.Get(), encoded) || encoded.empty()) {
+            if (++encodingFailures >= 60) return false;
+            continue;
+        }
+        encodingFailures = 0;
         VideoFrameHeader meta{width, height, pts};
         std::vector<std::uint8_t> payload(sizeof(meta) + encoded.size());
         std::memcpy(payload.data(), &meta, sizeof(meta));
