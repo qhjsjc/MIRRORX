@@ -22,8 +22,10 @@ bool ApplyRemoteInput(const InputPacket& p) {
         const int virtualHeight = std::max(1, GetSystemMetrics(SM_CYVIRTUALSCREEN));
         const int targetWidth = g_width ? static_cast<int>(g_width) : virtualWidth;
         const int targetHeight = g_height ? static_cast<int>(g_height) : virtualHeight;
-        const int screenX = g_left + static_cast<int>(std::clamp(p.x, 0.0f, 1.0f) * (targetWidth - 1));
-        const int screenY = g_top + static_cast<int>(std::clamp(p.y, 0.0f, 1.0f) * (targetHeight - 1));
+        const int targetLeft = g_width ? g_left : virtualLeft;
+        const int targetTop = g_height ? g_top : virtualTop;
+        const int screenX = targetLeft + static_cast<int>(std::clamp(p.x, 0.0f, 1.0f) * (targetWidth - 1));
+        const int screenY = targetTop + static_cast<int>(std::clamp(p.y, 0.0f, 1.0f) * (targetHeight - 1));
         const LONG x = static_cast<LONG>(std::clamp(
             (screenX - virtualLeft) * 65535.0 / std::max(1, virtualWidth - 1), 0.0, 65535.0));
         const LONG y = static_cast<LONG>(std::clamp(
