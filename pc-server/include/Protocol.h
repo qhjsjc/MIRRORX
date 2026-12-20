@@ -13,4 +13,9 @@ struct HelloPayload { std::uint32_t pin; std::uint16_t version; std::uint16_t di
 struct VideoFrameHeader { std::uint32_t width; std::uint32_t height; std::uint64_t ptsUs; };
 struct InputPacket { std::uint8_t kind; std::uint8_t action; float x; float y; std::int32_t code; };
 #pragma pack(pop)
+
+static_assert(sizeof(PacketHeader) == 10, "Packet header wire layout changed");
+static_assert(sizeof(HelloPayload) == 14, "Hello payload wire layout changed");
+static_assert(sizeof(VideoFrameHeader) == 16, "Video frame header wire layout changed");
+static_assert(sizeof(InputPacket) == 14, "Input packet wire layout changed");
 }
