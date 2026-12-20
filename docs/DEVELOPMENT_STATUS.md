@@ -10,7 +10,8 @@
 - Remote pointer movement, left click, long-press right click, two-finger wheel, and common keyboard / modifier / function-key packet mappings.
 - Windows server can accept a subsequent client after disconnect.
 - If capture, conversion, or NVENC initialization fails, the server keeps an input-only session open and Android displays that video is unavailable.
-- Server command-line options: `--display=N`, `--fps=15|30|60`, and `--bitrate=1000..50000`.
+- Server command-line options: `--display=N`, `--fps=15|30|60`, and `--bitrate=1000..50000`; requested FPS now paces the frame pipeline.
+- Pointer coordinates are mapped to the selected DXGI output rectangle, including monitors positioned left/above the primary display.
 - `scripts/start-usb.bat` creates ADB port forwarding, starts the server, and removes forwarding on exit.
 
 ## Build verification
