@@ -240,7 +240,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                         }
                         var lastFrameStatusAt = 0L
                         while (connecting && !disconnectRequested) {
-                            val (packetType, data) = readPacket(connection.input)
+                            val (packetType, data) = readPacket(active.input)
                             if (packetType == 4) {
                                 val notice = String(data, Charsets.UTF_8)
                                 if (notice == "VIDEO_UNAVAILABLE_INPUT_ONLY") {
