@@ -22,6 +22,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private lateinit var displayIndex: EditText
     private lateinit var fps: EditText
     private lateinit var bitrate: EditText
+    private lateinit var textToPc: EditText
     private lateinit var status: TextView
     private lateinit var connectButton: Button
     private lateinit var preview: SurfaceView
@@ -47,6 +48,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         displayIndex = EditText(this).apply { hint = "Monitor index (0 = main)"; setText("0"); inputType = 2 }
         fps = EditText(this).apply { hint = "Frame rate (15 / 30 / 60)"; setText("60"); inputType = 2 }
         bitrate = EditText(this).apply { hint = "Video bitrate Kbps (1000–50000)"; setText("12000"); inputType = 2 }
+        textToPc = EditText(this).apply { hint = "Type text to send to PC" }
         status = TextView(this).apply { text = "Connect your PC and tablet to the same network." }
         preview = SurfaceView(this).apply { holder.addCallback(this@MainActivity) }
         preview.isFocusableInTouchMode = true
@@ -116,6 +118,19 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         root.addView(displayIndex)
         root.addView(fps)
         root.addView(bitrate)
+        root.addView(textToPc)
+        root.addView(Button(this).apply {
+            text = "Send text to PC"
+            setOnClickListener {
+                val message = textToPc.text.toString()
+                message.forEach { character ->
+                    sendInput(4, 1, 0f, 0f, character.code)
+                    sendInput(4, 0, 0f, 0f, character.code)
+                }
+                textToPc.text.clear()
+                preview.requestFocus()
+            }
+        })
         root.addView(connectButton)
         root.addView(status)
         root.addView(preview, LinearLayout.LayoutParams(
