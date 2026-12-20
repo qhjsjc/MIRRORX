@@ -1,32 +1,42 @@
 # Development status
 
-## Implemented code in main
+## Implemented in main
 
-- Windows TCP listener and six-digit pairing PIN handshake.
-- Packet framing helpers with exact reads/writes and a 16 MiB payload ceiling.
-- DXGI Desktop Duplication capture class returning D3D11 desktop textures.
-- D3D11 video-processor stage for GPU BGRA-to-NV12 conversion.
-- Frame pipeline that passes NV12 textures to the encoder interface and packages H.264 output for TCP.
-- Android SurfaceView preview, framed TCP video receive loop, and MediaCodec decode wrapper.
+- Windows TCP listener with a six-digit per-process pairing PIN.
+- Framed TCP packets with exact reads/writes and a 16 MiB payload limit.
+- DXGI Desktop Duplication capture and D3D11 BGRA-to-NV12 conversion stages.
+- Frame pipeline interface that packages Annex-B H.264 access units for Android.
+- Android SurfaceView, TCP packet receiver, and MediaCodec decoder wrapper.
+- Remote pointer movement, left click, long-press right click, two-finger wheel, and common keyboard / modifier / function-key packet mappings.
+- Windows server can accept a subsequent client after disconnect.
+- If capture, conversion, or NVENC initialization fails, the server keeps an input-only session open and Android displays that video is unavailable.
+- Server command-line options: `--display=N`, `--fps=15|30|60`, and `--bitrate=1000..50000`.
+- `scripts/start-usb.bat` creates ADB port forwarding, starts the server, and removes forwarding on exit.
 
-## Not yet functional end-to-end
+## Build verification
 
-- NvencEncoder.cpp remains a stub: Initialize returns false and Encode returns false. The Windows server therefore stops before sending video.
-- The server's capture/conversion/encoder pipeline has not been compiled or run on Windows.
-- The Android app has not been built or tested on a physical Galaxy Tab.
-- H.264 SPS/PPS configuration and stream recovery need validation with the real encoder output.
-- Basic Android touch-to-Windows mouse input packet path has been added; it still needs physical-device validation.
-- Keyboard input, wheel gestures, monitor selection, robust reconnect, USB ADB automation, quality controls, and physical-device testing remain unfinished.
-- Encrypted sessions are intentionally out of scope for this single-user prototype; keep it on a trusted private network and do not port-forward it to the public internet.
+- GitHub Actions run `50610763735` completed successfully for Windows server and Android client.
+- Later changes after that run require a fresh CI run.
+- CI success verifies compilation and artifact generation only. It does not prove real-time capture, encoding, network operation, or physical tablet input.
 
-## Required next work
+## Remaining blockers
 
-1. Obtain the NVIDIA Video Codec SDK and complete the SDK-backed NVENC D3D11 adapter; this is still the blocker for actual live video.
-2. Verify D3D11 video-processor format support and handle display mode changes / DXGI access-lost recovery.
-3. Validate SPS/PPS delivery, keyframe cadence, decoder reconfiguration, and frame pacing.
-4. Run Windows CMake and Android Gradle builds; then test Wi-Fi and USB port forwarding on real hardware.
-5. Add authenticated key exchange, encrypted transport, replay protection, and rate limiting before untrusted-network use.
+- `NvencEncoder.cpp` is still a stub: `Initialize` and `Encode` return failure. Live video transmission is therefore not available yet.
+- The NVIDIA Video Codec SDK must be obtained separately. Setting `MIRRORX_NVENC_SDK_ROOT` only exposes the SDK header to the build; it does not complete the NVENC adapter.
+- Android H.264 SPS/PPS/CSD handling and decoder recovery need validation against actual encoder output.
+- DXGI access-lost recovery, display mode changes, frame pacing, adaptive bitrate, and actual multi-monitor discovery remain unfinished.
+- Reconnection currently means the Windows listener accepts another client. Automatic Android retry/re-pair UI is not implemented.
+- USB mode requires Android Platform Tools on the PC and USB debugging enabled on the tablet.
+- Physical PC + Galaxy Tab testing is still required.
 
-## Performance note
+## Network and privacy
 
-The current design performs GPU-resident BGRA-to-NV12 conversion into a separate texture. It is not zero-copy. Do not claim real-time performance until measured on the target PC and tablet.
+This is a personal-use prototype with no encrypted session transport. Use only on a trusted private network or USB ADB forwarding. Do not expose TCP port 47990 to the public internet.
+
+## Next engineering steps
+
+1. Complete the SDK-backed D3D11 NVENC adapter using the NVIDIA Video Codec SDK samples/API.
+2. Add SPS/PPS and keyframe-aware MediaCodec configuration and recovery.
+3. Implement Android reconnect state and connection controls.
+4. Recover DXGI duplication after display changes or access loss.
+5. Run CI after each code batch and test Wi-Fi + USB on physical devices.
