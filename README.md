@@ -29,15 +29,8 @@ Windows 11 PC to Android tablet screen mirroring and remote-control prototype.
 USB networking uses Android Debug Bridge port forwarding; it does not require a public network port.
 
 1. Enable USB debugging on the Android tablet and connect it to the Windows PC.
-2. On the PC, install Android Platform Tools and run:
-
-```powershell
-adb devices
-adb forward tcp:47990 tcp:47990
-```
-
-3. Start `mirrorx-server.exe` on the PC. In the Android app, set the host to `127.0.0.1` and port to `47990`, then enter the six-digit PIN shown by the server.
-4. To remove the forwarding rule, run `adb forward --remove tcp:47990`.
+2. Build the Windows server, then double-click `scripts/start-usb.bat` (or run it from a terminal with optional server flags, for example `scripts\\start-usb.bat --fps=30`). The helper creates the ADB tunnel, starts the server, and removes the tunnel when the server exits.
+3. In the Android app, set the host to `127.0.0.1` and port to `47990`, then enter the six-digit PIN shown by the server.
 
 For Wi-Fi, put both devices on the same trusted private network, enter the PC's local IPv4 address, and allow the server through Windows Firewall on Private networks only.
 
