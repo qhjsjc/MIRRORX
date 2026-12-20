@@ -17,7 +17,7 @@ void PrintAvailableDisplays() {
         if (SUCCEEDED(candidate->EnumOutputs(0, &output))) { selectedAdapter = candidate; break; }
     }
     if (!selectedAdapter && FAILED(factory->EnumAdapters1(0, &selectedAdapter))) return;
-    std::cout << "Available display indexes on the selected capture adapter:\\n";
+    std::cout << "Available display indexes on the selected capture adapter:\n";
     for (UINT outputIndex = 0;; ++outputIndex) {
         Microsoft::WRL::ComPtr<IDXGIOutput> output;
         if (selectedAdapter->EnumOutputs(outputIndex, &output) == DXGI_ERROR_NOT_FOUND) break;
@@ -25,9 +25,9 @@ void PrintAvailableDisplays() {
         if (FAILED(output->GetDesc(&desc))) continue;
         const auto width = desc.DesktopCoordinates.right - desc.DesktopCoordinates.left;
         const auto height = desc.DesktopCoordinates.bottom - desc.DesktopCoordinates.top;
-        std::cout << "  [" << outputIndex << "] " << width << "x" << height << "\\n";
+        std::cout << "  [" << outputIndex << "] " << width << "x" << height << "\n";
     }
-    std::cout << "Select the index in the Android app Monitor index setting.\\n";
+    std::cout << "Select the index in the Android app Monitor index setting.\n";
 }
 DxgiCapture::~DxgiCapture() { Shutdown(); }
 
