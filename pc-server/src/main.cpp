@@ -128,7 +128,7 @@ int main(int argc, char* argv[]) {
                         std::cerr << "NVENC is not ready. Input-only session remains available.\n";
                     } else {
                         videoStarted = true;
-                        mirrorx::StreamCapturedFrames(client, capture, converter, encoder, 0, targetFps);
+                        mirrorx::StreamCapturedFrames(client, capture, converter, encoder, 0, targetFps, bitrateKbps);
                     }
                 }
             }
