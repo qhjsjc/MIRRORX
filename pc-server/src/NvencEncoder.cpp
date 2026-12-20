@@ -23,6 +23,7 @@ struct NvencEncoder::Impl {
 #endif
 };
 
+NvencEncoder::NvencEncoder() = default;
 NvencEncoder::~NvencEncoder() { Shutdown(); }
 
 bool NvencEncoder::Initialize(ID3D11Device* device, unsigned int width,
