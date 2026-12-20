@@ -17,7 +17,7 @@ permissions:
 jobs:
   windows-server:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Validate firewall PowerShell syntax
@@ -31,14 +31,26 @@ jobs:
         run: cmake -S pc-server -B build/pc-server -A x64
       - name: Build Windows server
         run: cmake --build build/pc-server --config Release
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Build remote relay agent
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build/pc-agent | Out-Null
+          go -C pc-agent build -o ../build/pc-agent/mirrorx-relay-agent.exe .
       - name: Package Windows server bundle
         shell: pwsh
         run: |
           $bundle = "build/MIRRORX-Windows"
           New-Item -ItemType Directory -Force -Path $bundle | Out-Null
-          Copy-Item "build/pc-server/Release/mirrorx-server.exe" $bundle\n          Copy-Item "build/pc-agent/mirrorx-relay-agent.exe" $bundle
+          Copy-Item "build/pc-server/Release/mirrorx-server.exe" $bundle
+          Copy-Item "build/pc-agent/mirrorx-relay-agent.exe" $bundle
           Copy-Item "scripts/start-wifi.bat" $bundle
-          Copy-Item "scripts/start-usb.bat" $bundle\n          Copy-Item "scripts/start-remote.bat" $bundle\n          Copy-Item "scripts/start-remote.ps1" $bundle
+          Copy-Item "scripts/start-usb.bat" $bundle
+          Copy-Item "scripts/start-remote.bat" $bundle
+          Copy-Item "scripts/start-remote.ps1" $bundle
           Copy-Item "scripts/setup-firewall.bat" $bundle
           Copy-Item "scripts/setup-firewall.ps1" $bundle
           Copy-Item "scripts/build-windows.bat" $bundle
