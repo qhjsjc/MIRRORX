@@ -52,7 +52,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         val preferences = getSharedPreferences("mirrorx_settings", MODE_PRIVATE)
         host = EditText(this).apply { hint = "PC IP or relay URL (https://...)"; setText(preferences.getString("host", "")) }
         port = EditText(this).apply { hint = "Port"; setText(preferences.getString("port", "47990")); inputType = 2 }
-        pin = EditText(this).apply { hint = "Local: 6 digits / Remote: 8 digits"; inputType = 2 }
+        pin = EditText(this).apply { hint = "Local: 6 digits / Remote: 8 digits"; inputType = 2; setText(preferences.getString("pin", "")) }
         displayIndex = EditText(this).apply { hint = "Monitor index (0 = main)"; setText(preferences.getString("display", "0")); inputType = 2 }
         fps = EditText(this).apply { hint = "Frame rate (15 / 30 / 60)"; setText(preferences.getString("fps", "60")); inputType = 2 }
         bitrate = EditText(this).apply { hint = "Video bitrate Kbps (1000–50000)"; setText(preferences.getString("bitrate", "12000")); inputType = 2 }
@@ -159,6 +159,12 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
         setContentView(root)
+        if (preferences.getBoolean("auto_connect", false) && host.text.isNotBlank() && pin.text.isNotBlank()) {
+            settingsPanel.visibility = View.GONE
+            settingsToggle.text = "Show settings"
+            status.text = "Saved PC found. Connecting automatically…"
+            root.postDelayed({ if (!isFinishing && !connecting) connectToPc() }, 700)
+        }
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
@@ -204,6 +210,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             .putString("display", displayNumber.toString())
             .putString("fps", fpsNumber.toString())
             .putString("bitrate", bitrateNumber.toString())
+            .putString("pin", pinText)
+            .putBoolean("auto_connect", true)
             .apply()
         disconnectRequested = false
         connecting = true
