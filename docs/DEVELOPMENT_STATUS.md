@@ -15,11 +15,13 @@
 - The server's capture/conversion/encoder pipeline has not been compiled or run on Windows.
 - The Android app has not been built or tested on a physical Galaxy Tab.
 - H.264 SPS/PPS configuration and stream recovery need validation with the real encoder output.
-- Touch, mouse, keyboard, monitor selection, reconnect, USB ADB forwarding, and secure encrypted sessions remain unfinished.
+- Basic Android touch-to-Windows mouse input packet path has been added; it still needs physical-device validation.
+- Keyboard input, wheel gestures, monitor selection, robust reconnect, USB ADB automation, quality controls, and physical-device testing remain unfinished.
+- Encrypted sessions are intentionally out of scope for this single-user prototype; keep it on a trusted private network and do not port-forward it to the public internet.
 
 ## Required next work
 
-1. Complete the SDK-backed NVENC D3D11 adapter using the NVIDIA Video Codec SDK and test H.264 output.
+1. Obtain the NVIDIA Video Codec SDK and complete the SDK-backed NVENC D3D11 adapter; this is still the blocker for actual live video.
 2. Verify D3D11 video-processor format support and handle display mode changes / DXGI access-lost recovery.
 3. Validate SPS/PPS delivery, keyframe cadence, decoder reconfiguration, and frame pacing.
 4. Run Windows CMake and Android Gradle builds; then test Wi-Fi and USB port forwarding on real hardware.
