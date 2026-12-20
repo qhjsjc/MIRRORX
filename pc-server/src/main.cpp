@@ -20,7 +20,8 @@
 int main(int argc, char* argv[]) {
     unsigned int displayIndex = 0;
     unsigned int targetFps = 60;
-    unsigned int bitrateKbps = 12000;\n    std::uint32_t requestedPin = 0;\n    bool loopbackOnly = false;
+    unsigned int bitrateKbps = 12000;
+    std::uint32_t requestedPin = 0;\n    bool loopbackOnly = false;
     for (int i = 1; i < argc; ++i) {
         const std::string option(argv[i]);
         try {
@@ -35,7 +36,7 @@ int main(int argc, char* argv[]) {
             else if (option == "--loopback")
                 loopbackOnly = true;
             else if (option == "--help") {
-                std::cout << "MIRRORX options: --display=N --fps=15|30|60 --bitrate=1000..50000\n";
+                std::cout << "MIRRORX options: --display=N --fps=15|30|60 --bitrate=1000..50000 --pin=N --loopback\n";
                 return 0;
             }
         } catch (...) {
@@ -47,7 +48,8 @@ int main(int argc, char* argv[]) {
         std::cerr << "FPS must be 15, 30, or 60.\n";
         return 2;
     }
-    if (bitrateKbps < 1000 || bitrateKbps > 50000 || displayIndex > 15 ||\n        (requestedPin != 0 && (requestedPin < 100000 || requestedPin > 99999999))) {
+    if (bitrateKbps < 1000 || bitrateKbps > 50000 || displayIndex > 15 ||
+        (requestedPin != 0 && (requestedPin < 100000 || requestedPin > 99999999))) {
         std::cerr << "Bitrate must be 1000..50000 Kbps and display index 0..15.\n";
         return 2;
     }
