@@ -7,7 +7,6 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okio.ByteString
 import java.io.Closeable
-import java.io.EOFException
 import java.io.InputStream
 import java.io.OutputStream
 import java.io.PipedInputStream
@@ -16,6 +15,7 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 interface MirrorConnection : Closeable {
     val input: InputStream
@@ -73,7 +73,7 @@ class RemoteMirrorConnection private constructor(
             val pipeInput = PipedInputStream(2 * 1024 * 1024)
             val pipeOutput = PipedOutputStream(pipeInput)
             val opened = CountDownLatch(1)
-            @Volatile var failure: Throwable? = null
+            val failure = AtomicReference<Throwable?>(null)
 
             val request = Request.Builder().url(wsUrl).build()
             val socket = client.newWebSocket(request, object : WebSocketListener() {
@@ -98,7 +98,7 @@ class RemoteMirrorConnection private constructor(
                 }
 
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                    failure = t
+                    failure.set(t)
                     opened.countDown()
                     runCatching { pipeOutput.close() }
                 }
@@ -110,7 +110,7 @@ class RemoteMirrorConnection private constructor(
                 pipeOutput.close()
                 throw java.net.SocketTimeoutException("Timed out connecting to MIRRORX relay.")
             }
-            failure?.let {
+            failure.get()?.let {
                 socket.cancel()
                 pipeInput.close()
                 pipeOutput.close()
