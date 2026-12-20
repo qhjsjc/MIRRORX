@@ -11,21 +11,33 @@ class H264Decoder(private val surface: Surface) {
     private var currentHeight = 0
 
     @Synchronized
-    fun start(width: Int, height: Int) {
+    private fun start(width: Int, height: Int, sps: ByteArray, pps: ByteArray) {
         require(width > 0 && height > 0)
         if (codec != null && width == currentWidth && height == currentHeight) return
         stop()
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height)
+        format.setByteBuffer("csd-0", ByteBuffer.wrap(sps))
+        format.setByteBuffer("csd-1", ByteBuffer.wrap(pps))
         val instance = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
-        instance.configure(format, surface, null, 0)
-        instance.start()
-        codec = instance
-        currentWidth = width
-        currentHeight = height
+        try {
+            instance.configure(format, surface, null, 0)
+            instance.start()
+            codec = instance
+            currentWidth = width
+            currentHeight = height
+        } catch (error: Exception) {
+            runCatching { instance.release() }
+            throw error
+        }
     }
 
     @Synchronized
-    fun queueAccessUnit(data: ByteArray, presentationTimeUs: Long) {
+    fun queueAccessUnit(data: ByteArray, width: Int, height: Int, presentationTimeUs: Long) {
+        if (codec == null || width != currentWidth || height != currentHeight) {
+            val (sps, pps) = extractSpsPps(data)
+            if (sps == null || pps == null) return
+            start(width, height, sps, pps)
+        }
         val decoder = codec ?: return
         val inputIndex = decoder.dequeueInputBuffer(10_000)
         if (inputIndex >= 0) {
@@ -44,6 +56,43 @@ class H264Decoder(private val surface: Surface) {
             if (outputIndex < 0) break
             decoder.releaseOutputBuffer(outputIndex, true)
         }
+    }
+
+    private fun extractSpsPps(data: ByteArray): Pair<ByteArray?, ByteArray?> {
+        var sps: ByteArray? = null
+        var pps: ByteArray? = null
+        var cursor = 0
+        while (cursor < data.size - 4) {
+            val startCodeSize = when {
+                cursor + 3 < data.size && data[cursor] == 0.toByte() &&
+                    data[cursor + 1] == 0.toByte() && data[cursor + 2] == 0.toByte() &&
+                    data[cursor + 3] == 1.toByte() -> 4
+                data[cursor] == 0.toByte() && data[cursor + 1] == 0.toByte() &&
+                    data[cursor + 2] == 1.toByte() -> 3
+                else -> 0
+            }
+            if (startCodeSize == 0) {
+                cursor++
+                continue
+            }
+            val nalStart = cursor + startCodeSize
+            var next = nalStart
+            while (next < data.size - 3) {
+                if (data[next] == 0.toByte() && data[next + 1] == 0.toByte() &&
+                    (data[next + 2] == 1.toByte() ||
+                     (data[next + 2] == 0.toByte() && data[next + 3] == 1.toByte()))) break
+                next++
+            }
+            val nalEnd = if (next >= data.size - 3) data.size else next
+            if (nalStart < nalEnd) {
+                when (data[nalStart].toInt() and 0x1f) {
+                    7 -> if (sps == null) sps = data.copyOfRange(cursor, nalEnd)
+                    8 -> if (pps == null) pps = data.copyOfRange(cursor, nalEnd)
+                }
+            }
+            cursor = if (nalEnd > cursor) nalEnd else cursor + 1
+        }
+        return sps to pps
     }
 
     @Synchronized
