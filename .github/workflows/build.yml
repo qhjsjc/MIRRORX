@@ -44,16 +44,16 @@ jobs:
         shell: pwsh
         run: |
           $bundle = "build/MIRRORX-Windows"
-          New-Item -ItemType Directory -Force -Path $bundle | Out-Null
+          $scripts = Join-Path $bundle "scripts"
+          New-Item -ItemType Directory -Force -Path $bundle, $scripts | Out-Null
           Copy-Item "build/pc-server/Release/mirrorx-server.exe" $bundle
           Copy-Item "build/pc-agent/mirrorx-relay-agent.exe" $bundle
-          Copy-Item "scripts/start-wifi.bat" $bundle
-          Copy-Item "scripts/start-usb.bat" $bundle
-          Copy-Item "scripts/start-remote.bat" $bundle
-          Copy-Item "scripts/start-remote.ps1" $bundle
-          Copy-Item "scripts/setup-firewall.bat" $bundle
-          Copy-Item "scripts/setup-firewall.ps1" $bundle
-          Copy-Item "scripts/build-windows.bat" $bundle
+          Copy-Item "scripts/start-wifi.bat" $scripts
+          Copy-Item "scripts/start-usb.bat" $scripts
+          Copy-Item "scripts/start-remote.bat" $scripts
+          Copy-Item "scripts/start-remote.ps1" $scripts
+          Copy-Item "scripts/setup-firewall.bat" $scripts
+          Copy-Item "scripts/setup-firewall.ps1" $scripts
           Copy-Item "README.md" $bundle
           Compress-Archive -Path "$bundle/*" -DestinationPath "build/MIRRORX-Windows.zip" -Force
       - name: Upload Windows server bundle
