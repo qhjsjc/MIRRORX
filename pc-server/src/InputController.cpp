@@ -4,13 +4,30 @@
 #include <cmath>
 
 namespace mirrorx {
+namespace {
+int g_left = 0, g_top = 0;
+unsigned int g_width = 0, g_height = 0;
+}
+void SetRemoteInputBounds(int left, int top, unsigned int width, unsigned int height) {
+    g_left = left; g_top = top; g_width = width; g_height = height;
+}
 bool ApplyRemoteInput(const InputPacket& p) {
     INPUT input{};
     switch (p.kind) {
     case 0: {
         if (!std::isfinite(p.x) || !std::isfinite(p.y)) return false;
-        const LONG x = static_cast<LONG>(std::clamp(p.x, 0.0f, 1.0f) * 65535.0f);
-        const LONG y = static_cast<LONG>(std::clamp(p.y, 0.0f, 1.0f) * 65535.0f);
+        const int virtualLeft = GetSystemMetrics(SM_XVIRTUALSCREEN);
+        const int virtualTop = GetSystemMetrics(SM_YVIRTUALSCREEN);
+        const int virtualWidth = std::max(1, GetSystemMetrics(SM_CXVIRTUALSCREEN));
+        const int virtualHeight = std::max(1, GetSystemMetrics(SM_CYVIRTUALSCREEN));
+        const int targetWidth = g_width ? static_cast<int>(g_width) : virtualWidth;
+        const int targetHeight = g_height ? static_cast<int>(g_height) : virtualHeight;
+        const int screenX = g_left + static_cast<int>(std::clamp(p.x, 0.0f, 1.0f) * (targetWidth - 1));
+        const int screenY = g_top + static_cast<int>(std::clamp(p.y, 0.0f, 1.0f) * (targetHeight - 1));
+        const LONG x = static_cast<LONG>(std::clamp(
+            (screenX - virtualLeft) * 65535.0 / std::max(1, virtualWidth - 1), 0.0, 65535.0));
+        const LONG y = static_cast<LONG>(std::clamp(
+            (screenY - virtualTop) * 65535.0 / std::max(1, virtualHeight - 1), 0.0, 65535.0));
         input.type = INPUT_MOUSE;
         input.mi.dx = x;
         input.mi.dy = y;
