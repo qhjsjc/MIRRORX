@@ -42,8 +42,13 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: "1.22"
-      - name: Download Go module checksums
-        run: go -C pc-agent mod download
+      - name: Resolve and verify Go dependencies
+        shell: pwsh
+        run: |
+          go -C pc-agent mod tidy
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go -C pc-agent mod verify
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build remote relay agent
         shell: pwsh
         run: |
