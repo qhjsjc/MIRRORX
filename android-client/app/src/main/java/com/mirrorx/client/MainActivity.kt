@@ -366,10 +366,10 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     }
 
     private fun sendInput(kind: Int, action: Int, x: Float, y: Float, code: Int) {
-        val socket = activeSocket ?: return
+        val connection = activeConnection ?: return
         val payload = ByteBuffer.allocate(14).order(ByteOrder.LITTLE_ENDIAN)
             .put(kind.toByte()).put(action.toByte()).putFloat(x).putFloat(y).putInt(code).array()
-        runCatching { synchronized(outputLock) { writePacket(socket, 3, payload) } }
+        runCatching { synchronized(outputLock) { writePacket(connection, 3, payload) } }
     }
 
     private fun writePacket(connection: MirrorConnection, type: Int, payload: ByteArray) {
