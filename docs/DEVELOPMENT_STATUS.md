@@ -11,14 +11,14 @@
 - Remote pointer movement, tap-to-click, long-press right-click, drag-and-drop, two-finger wheel scrolling, physical keyboard keys, and soft-keyboard Unicode text input.
 - Android connect/disconnect control, bounded connect timeout, reconnect attempts, and input-only status handling.
 - DXGI device-loss recovery and capture/converter/encoder reinitialization after display resolution changes.
-- Wi-Fi TCP transport and ADB reverse USB helper.
+- Wi-Fi TCP transport, ADB reverse USB helper, and a Windows Firewall helper restricted to Private networks/local subnet.
 - GitHub Actions build artifacts for the Windows server and Android debug APK.
 
 ## Validation boundary
 
 No physical PC-to-tablet test has been performed yet, as requested. The full feature set will be assembled before the first end-to-end test.
 
-The default CI build compiles the Windows server without the separately distributed NVIDIA SDK and builds the Android APK. It does not prove SDK-enabled NVENC compilation, real GPU encoding, real-time H.264 decoding, or physical device connectivity.
+The latest GitHub Actions run completed successfully for both the Windows server and Android client. The default CI build compiles the Windows server without the separately distributed NVIDIA SDK and builds the Android APK. It does not prove SDK-enabled NVENC compilation, real GPU encoding, real-time H.264 decoding, or physical device connectivity.
 
 The following are intentionally reserved for the final test phase:
 - Compile the SDK-enabled Windows server using the NVIDIA Video Codec SDK headers.
@@ -31,8 +31,7 @@ The following are intentionally reserved for the final test phase:
 
 - Complete final code review and resolve any CI build errors.
 - Improve video decoder recovery around keyframes, dropped frames, and surface lifecycle.
-- Improve first-run connection guidance and Windows firewall setup.
-- Add a polished Android settings/preview layout and final Windows server packaging.
+- Finish first-run connection guidance, firewall setup, and final Windows server packaging.
 - Prepare a repeatable final device-test checklist and release artifacts.
 
 ## Network and privacy
