@@ -15,11 +15,11 @@ Windows 11 PC to Android tablet screen mirroring and remote-control application.
 - Android connection settings for monitor index, target FPS (15/30/60), and video bitrate (1,000–50,000 Kbps), negotiated through protocol version 2.
 - DXGI device-loss recovery and capture/encoder reinitialization after display resolution changes.
 - Wi-Fi TCP transport and ADB reverse USB helper.
-- Windows and Android CI build workflows.
+- Windows and Android CI builds with downloadable build artifacts.
 
 ## Current validation boundary
 
-The NVENC adapter is implemented in source, but it is compiled only when the NVIDIA Video Codec SDK headers are supplied. The default CI build intentionally does not include that separately licensed SDK. Therefore, a successful SDK-free build does not prove that hardware encoding is ready.
+The NVENC adapter is implemented in source, but it is compiled only when the NVIDIA Video Codec SDK headers are supplied. The default CI build intentionally does not include that separately distributed SDK. Therefore, a successful SDK-free build does not prove that hardware encoding is ready.
 
 No physical PC-to-tablet tests have been performed yet, by design. The complete feature set will be assembled before the first end-to-end device test. The following still require final validation after development:
 - SDK-enabled NVENC compilation and runtime initialization on the NVIDIA PC.
@@ -54,14 +54,16 @@ Without the SDK root, the server still builds, but the video encoder remains una
 1. Enable USB debugging on the Android tablet and connect it to the Windows PC.
 2. Build the server using `scripts/build-windows.bat` if it has not been built yet.
 3. Run `scripts/start-usb.bat`. The helper creates the ADB reverse tunnel, starts the server, and removes the tunnel when the server exits.
-3. In the Android app, set host to `127.0.0.1`, port to `47990`, and enter the six-digit PIN printed by the server.
+4. In the Android app, set host to `127.0.0.1`, port to `47990`, and enter the six-digit PIN printed by the server.
 
 ## Connect over Wi-Fi
 
 1. Connect both devices to the same trusted private Wi-Fi network.
-2. Run `scripts/start-wifi.bat` on the PC. It displays the PC's local IPv4 address and the server prints the temporary PIN.
-3. Allow MIRRORX through Windows Firewall on Private networks only.
+2. If Windows Firewall blocks the connection, double-click `scripts/setup-firewall.bat` and approve the Windows administrator prompt. It creates a TCP 47990 allow rule restricted to the Private profile and local subnet. To remove it, run `scripts/setup-firewall.bat -Remove` from a terminal.
+3. Run `scripts/start-wifi.bat` on the PC. It displays the PC's local IPv4 address and the server prints the temporary PIN.
 4. Enter the PC's local IPv4 address and the PIN in the Android app.
+
+The firewall helper does not open the port on Public networks and does not configure router port forwarding.
 
 ## Build
 
@@ -88,7 +90,7 @@ gradle -p android-client assembleDebug
 
 ## Security
 
-This is a personal-use application and encrypted sessions are intentionally not included. The six-digit PIN is only a basic pairing gate. Use only on a trusted private network; do not expose the server to the public internet or configure public port forwarding.
+This is a personal-use application and encrypted sessions are intentionally not included. The six-digit PIN is only a basic pairing gate. Use only on a trusted private network or USB ADB forwarding; do not expose the server to the public internet or configure public port forwarding.
 
 ## Performance terminology
 
