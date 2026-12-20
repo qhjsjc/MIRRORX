@@ -4,6 +4,8 @@
 #include <wrl/client.h>
 
 namespace mirrorx {
+void PrintAvailableDisplays();
+
 struct CapturedFrame {
     Microsoft::WRL::ComPtr<ID3D11Texture2D> texture;
     DXGI_OUTDUPL_FRAME_INFO info{};
