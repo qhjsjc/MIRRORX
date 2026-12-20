@@ -72,6 +72,7 @@ int main(int argc, char* argv[]) {
               << "Default capture display: " << displayIndex << ", target: " << targetFps
               << " FPS, " << bitrateKbps << " Kbps\n"
               << "Waiting for Android client…\n";
+    mirrorx::PrintAvailableDisplays();
 
     SOCKET client = INVALID_SOCKET;
     while ((client = accept(listener, nullptr, nullptr)) != INVALID_SOCKET) {
