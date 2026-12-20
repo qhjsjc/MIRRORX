@@ -33,10 +33,16 @@ bool DxgiCapture::Initialize(unsigned int outputIndex) {
     }
 
     HRESULT hr = E_FAIL;
+    const D3D_FEATURE_LEVEL fallback[] = {D3D_FEATURE_LEVEL_11_0};
     if (nvidiaAdapter) {
         hr = D3D11CreateDevice(nvidiaAdapter.Get(), D3D_DRIVER_TYPE_UNKNOWN, nullptr,
             flags, levels, ARRAYSIZE(levels), D3D11_SDK_VERSION,
             &device_, &selected, &context_);
+        if (FAILED(hr)) {
+            hr = D3D11CreateDevice(nvidiaAdapter.Get(), D3D_DRIVER_TYPE_UNKNOWN, nullptr,
+                flags, fallback, ARRAYSIZE(fallback), D3D11_SDK_VERSION,
+                &device_, &selected, &context_);
+        }
     }
     if (FAILED(hr)) {
         hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr,
@@ -44,7 +50,6 @@ bool DxgiCapture::Initialize(unsigned int outputIndex) {
             &device_, &selected, &context_);
     }
     if (FAILED(hr)) {
-        const D3D_FEATURE_LEVEL fallback[] = {D3D_FEATURE_LEVEL_11_0};
         hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr,
             flags, fallback, ARRAYSIZE(fallback), D3D11_SDK_VERSION,
             &device_, &selected, &context_);
