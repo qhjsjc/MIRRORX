@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.Bundle
 import android.view.SurfaceHolder
 import android.view.View
+import android.view.WindowManager
 import android.view.SurfaceView
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
@@ -204,6 +205,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             .apply()
         disconnectRequested = false
         connecting = true
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         status.text = "Connecting…"
         connectButton.text = "Disconnect"
         thread(name = "MIRRORX-network") {
@@ -291,6 +293,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 activeSocket = null
                 connecting = false
                 disconnectRequested = false
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 runOnUiThread {
                     connectButton.text = "Connect"
                     connectButton.isEnabled = true
@@ -399,6 +402,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     }
 
     override fun onDestroy() {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         disconnectRequested = true
         connecting = false
         activeSocket?.close()
