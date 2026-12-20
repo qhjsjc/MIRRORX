@@ -7,6 +7,7 @@ DxgiCapture::~DxgiCapture() { Shutdown(); }
 
 bool DxgiCapture::Initialize(unsigned int outputIndex) {
     Shutdown();
+    outputIndex_ = outputIndex;
     D3D_FEATURE_LEVEL selected{};
     constexpr D3D_FEATURE_LEVEL levels[] = {
         D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0
@@ -37,7 +38,11 @@ bool DxgiCapture::Initialize(unsigned int outputIndex) {
     Microsoft::WRL::ComPtr<IDXGIOutput1> output1;
     if (FAILED(output.As(&output1))) return false;
     hr = output1->DuplicateOutput(device_.Get(), &duplication_);
-    return SUCCEEDED(hr);
+    if (FAILED(hr)) {
+        duplication_.Reset();
+        return false;
+    }
+    return true;
 }
 
 bool DxgiCapture::Acquire(CapturedFrame& frame, unsigned int timeoutMs) {
@@ -45,7 +50,8 @@ bool DxgiCapture::Acquire(CapturedFrame& frame, unsigned int timeoutMs) {
     Microsoft::WRL::ComPtr<IDXGIResource> resource;
     const HRESULT hr = duplication_->AcquireNextFrame(timeoutMs, &frame.info, &resource);
     if (hr == DXGI_ERROR_WAIT_TIMEOUT) return false;
-    if (hr == DXGI_ERROR_ACCESS_LOST) {
+    if (hr == DXGI_ERROR_ACCESS_LOST || hr == DXGI_ERROR_DEVICE_REMOVED ||
+        hr == DXGI_ERROR_DEVICE_RESET) {
         duplication_.Reset();
         return false;
     }
