@@ -8,6 +8,7 @@
 #include <atomic>
 #include <thread>
 #include <winsock2.h>
+#include <ws2tcpip.h>
 #include <iostream>
 #include <string>
 #include <cstring>
@@ -73,6 +74,12 @@ int main(int argc, char* argv[]) {
 
     SOCKET client = INVALID_SOCKET;
     while ((client = accept(listener, nullptr, nullptr)) != INVALID_SOCKET) {
+        const BOOL noDelay = TRUE;
+        const BOOL keepAlive = TRUE;
+        setsockopt(client, IPPROTO_TCP, TCP_NODELAY,
+            reinterpret_cast<const char*>(&noDelay), sizeof(noDelay));
+        setsockopt(client, SOL_SOCKET, SO_KEEPALIVE,
+            reinterpret_cast<const char*>(&keepAlive), sizeof(keepAlive));
         mirrorx::PacketHeader header{};
         std::vector<std::uint8_t> payload;
         const bool received = mirrorx::ReceivePacket(client, header, payload);
