@@ -9,6 +9,7 @@ import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import java.io.EOFException
 import java.net.Socket
@@ -149,7 +150,9 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 text = if (show) "Hide settings" else "Show settings"
             }
         }
-        root.addView(settingsPanel)
+        root.addView(ScrollView(this).apply { addView(settingsPanel) }, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
         root.addView(settingsToggle)
         root.addView(status)
         root.addView(preview, LinearLayout.LayoutParams(
