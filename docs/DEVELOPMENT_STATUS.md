@@ -14,6 +14,15 @@
 - Wi-Fi TCP transport, ADB reverse USB helper, and a Windows Firewall helper restricted to Private networks/local subnet.
 - GitHub Actions build artifacts for the Windows server and Android debug APK.
 
+## Remote internet mode
+
+- Added a Render WebSocket relay service under `relay-server/`.
+- Added a Windows Go relay agent that makes an outbound WSS connection and bridges it to the local MIRRORX TCP server.
+- Added `--pin=N` and `--loopback` server options; remote launcher uses an 8-digit code and binds the PC listener only to localhost.
+- Added Android OkHttp WebSocket transport. The app treats an HTTPS host value as remote relay mode and expects an 8-digit code; ordinary host/IP values retain the local TCP path.
+- Render deployment is not yet created: the connected Render workspace could not access this private GitHub repository because Git deployment credentials are not configured.
+- The remote mode still needs CI validation, relay deployment, and end-to-end physical testing.
+
 ## Validation boundary
 
 No physical PC-to-tablet test has been performed yet, as requested. The full feature set will be assembled before the first end-to-end test.
