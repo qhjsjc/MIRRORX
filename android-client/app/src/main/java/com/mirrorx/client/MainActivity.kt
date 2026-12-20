@@ -2,7 +2,6 @@ package com.mirrorx.client
 
 import android.app.Activity
 import android.os.Bundle
-import android.view.Gravity
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.widget.Button
@@ -11,6 +10,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import java.io.EOFException
 import java.net.Socket
+import java.net.InetSocketAddress
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.concurrent.thread
@@ -20,6 +20,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private lateinit var port: EditText
     private lateinit var pin: EditText
     private lateinit var status: TextView
+    private lateinit var connectButton: Button
     private lateinit var preview: SurfaceView
     private var decoder: H264Decoder? = null
     @Volatile private var activeSocket: Socket? = null
@@ -78,14 +79,14 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             }
             true
         }
-        val connect = Button(this).apply {
+        connectButton = Button(this).apply {
             text = "Connect"
             setOnClickListener { connectToPc() }
         }
         root.addView(host)
         root.addView(port)
         root.addView(pin)
-        root.addView(connect)
+        root.addView(connectButton)
         root.addView(status)
         root.addView(preview, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
@@ -109,6 +110,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             activeSocket?.close()
             connecting = false
             status.text = "Disconnecting…"
+            connectButton.text = "Connect"
             return
         }
         val address = host.text.toString().trim()
@@ -121,6 +123,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         }
         connecting = true
         status.text = "Connecting…"
+        connectButton.text = "Disconnect"
         thread(name = "MIRRORX-network") {
             var lastError: Exception? = null
             try {
@@ -141,6 +144,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                             if (result != "PAIRING_ACCEPTED") throw IllegalStateException(result)
                             runOnUiThread { status.text = "Paired. Waiting for video stream…" }
                             socket.soTimeout = 0
+                            var lastFrameStatusAt = 0L
                             while (!socket.isClosed && connecting) {
                                 val (packetType, data) = readPacket(socket)
                                 if (packetType == 4) {
@@ -161,7 +165,11 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                                 val target = decoder
                                 if (target != null && encoded.isNotEmpty()) {
                                     target.queueAccessUnit(encoded, width, height, pts)
-                                    runOnUiThread { status.text = "Receiving video: ${width}×${height}" }
+                                    val now = android.os.SystemClock.elapsedRealtime()
+                                    if (now - lastFrameStatusAt >= 1000L) {
+                                        lastFrameStatusAt = now
+                                        runOnUiThread { status.text = "Receiving video: ${width}×${height}" }
+                                    }
                                 }
                             }
                         }
@@ -190,6 +198,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             } finally {
                 activeSocket = null
                 connecting = false
+                runOnUiThread { connectButton.text = "Connect" }
             }
         }
     }
@@ -280,6 +289,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     }
 
     override fun onDestroy() {
+        connecting = false
         activeSocket?.close()
         decoder?.stop()
         super.onDestroy()
