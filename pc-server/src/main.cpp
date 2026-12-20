@@ -4,6 +4,9 @@
 #include "D3D11VideoConverter.h"
 #include "NvencEncoder.h"
 #include "FramePipeline.h"
+#include "InputController.h"
+#include <atomic>
+#include <thread>
 #include <winsock2.h>
 #include <iostream>
 #include <string>
@@ -73,7 +76,24 @@ int main() {
                     } else if (!encoder.Initialize(capture.Device(), width, height, 60, 12000)) {
                         std::cerr << "NVENC is not ready. Install/configure the NVIDIA Video Codec SDK and complete the adapter.\n";
                     } else {
+                        std::atomic<bool> inputRunning{true};
+                        std::thread inputThread([&]() {
+                            while (inputRunning.load()) {
+                                mirrorx::PacketHeader inputHeader{};
+                                std::vector<std::uint8_t> inputBytes;
+                                if (!mirrorx::ReceivePacket(client, inputHeader, inputBytes)) break;
+                                if (inputHeader.type == static_cast<std::uint16_t>(mirrorx::PacketType::Input) &&
+                                    inputBytes.size() == sizeof(mirrorx::InputPacket)) {
+                                    mirrorx::InputPacket input{};
+                                    std::memcpy(&input, inputBytes.data(), sizeof(input));
+                                    mirrorx::ApplyRemoteInput(input);
+                                }
+                            }
+                        });
                         mirrorx::StreamCapturedFrames(client, capture, converter, encoder);
+                        inputRunning.store(false);
+                        shutdown(client, SD_RECEIVE);
+                        if (inputThread.joinable()) inputThread.join();
                     }
                 }
             }
