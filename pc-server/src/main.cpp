@@ -90,13 +90,30 @@ int main(int argc, char* argv[]) {
         }
 
         if (paired) {
+            std::atomic<bool> inputRunning{true};
+            std::thread inputThread([&]() {
+                while (inputRunning.load()) {
+                    mirrorx::PacketHeader inputHeader{};
+                    std::vector<std::uint8_t> inputBytes;
+                    if (!mirrorx::ReceivePacket(client, inputHeader, inputBytes)) break;
+                    if (inputHeader.type == static_cast<std::uint16_t>(mirrorx::PacketType::Input) &&
+                        inputBytes.size() == sizeof(mirrorx::InputPacket)) {
+                        mirrorx::InputPacket input{};
+                        std::memcpy(&input, inputBytes.data(), sizeof(input));
+                        mirrorx::ApplyRemoteInput(input);
+                    }
+                }
+                inputRunning.store(false);
+            });
+
+            bool videoStarted = false;
             mirrorx::DxgiCapture capture;
             if (!capture.Initialize(displayIndex)) {
-                std::cerr << "DXGI Desktop Duplication initialization failed.\n";
+                std::cerr << "DXGI Desktop Duplication initialization failed. Input-only session remains available.\n";
             } else {
                 mirrorx::CapturedFrame firstFrame;
                 if (!capture.Acquire(firstFrame, 1000)) {
-                    std::cerr << "No desktop frame available from DXGI.\n";
+                    std::cerr << "No desktop frame available from DXGI. Input-only session remains available.\n";
                 } else {
                     const auto width = firstFrame.duplication.ModeDesc.Width;
                     const auto height = firstFrame.duplication.ModeDesc.Height;
@@ -106,28 +123,23 @@ int main(int argc, char* argv[]) {
                     if (!converter.Initialize(capture.Device(), width, height)) {
                         std::cerr << "D3D11 BGRA-to-NV12 conversion initialization failed.\n";
                     } else if (!encoder.Initialize(capture.Device(), width, height, targetFps, bitrateKbps)) {
-                        std::cerr << "NVENC is not ready. Install/configure the NVIDIA Video Codec SDK and complete the adapter.\n";
+                        std::cerr << "NVENC is not ready. Input-only session remains available.\n";
                     } else {
-                        std::atomic<bool> inputRunning{true};
-                        std::thread inputThread([&]() {
-                            while (inputRunning.load()) {
-                                mirrorx::PacketHeader inputHeader{};
-                                std::vector<std::uint8_t> inputBytes;
-                                if (!mirrorx::ReceivePacket(client, inputHeader, inputBytes)) break;
-                                if (inputHeader.type == static_cast<std::uint16_t>(mirrorx::PacketType::Input) &&
-                                    inputBytes.size() == sizeof(mirrorx::InputPacket)) {
-                                    mirrorx::InputPacket input{};
-                                    std::memcpy(&input, inputBytes.data(), sizeof(input));
-                                    mirrorx::ApplyRemoteInput(input);
-                                }
-                            }
-                        });
+                        videoStarted = true;
                         mirrorx::StreamCapturedFrames(client, capture, converter, encoder);
-                        inputRunning.store(false);
-                        shutdown(client, SD_RECEIVE);
-                        if (inputThread.joinable()) inputThread.join();
                     }
                 }
+            }
+            if (!videoStarted && inputRunning.load()) {
+                const std::string notice = "VIDEO_UNAVAILABLE_INPUT_ONLY";
+                std::vector<std::uint8_t> bytes(notice.begin(), notice.end());
+                mirrorx::SendPacket(client, mirrorx::PacketType::Status, bytes);
+                // Keep the input channel alive until the Android client disconnects.
+                inputThread.join();
+            } else {
+                inputRunning.store(false);
+                shutdown(client, SD_RECEIVE);
+                if (inputThread.joinable()) inputThread.join();
             }
         }
         closesocket(client);
