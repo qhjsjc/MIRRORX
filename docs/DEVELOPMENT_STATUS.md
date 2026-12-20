@@ -25,7 +25,7 @@
 - The NVIDIA Video Codec SDK must be obtained separately. Setting `MIRRORX_NVENC_SDK_ROOT` only exposes the SDK header to the build; it does not complete the NVENC adapter.
 - Android H.264 SPS/PPS/CSD handling and decoder recovery need validation against actual encoder output.
 - DXGI access-lost recovery, display mode changes, frame pacing, adaptive bitrate, and actual multi-monitor discovery remain unfinished.
-- Reconnection currently means the Windows listener accepts another client. Automatic Android retry/re-pair UI is not implemented.
+- Android now retries a dropped connection up to three times using the same pairing PIN; a server restart generates a new PIN and requires the user to reconnect manually.
 - USB mode requires Android Platform Tools on the PC and USB debugging enabled on the tablet.
 - Physical PC + Galaxy Tab testing is still required.
 
@@ -37,6 +37,6 @@ This is a personal-use prototype with no encrypted session transport. Use only o
 
 1. Complete the SDK-backed D3D11 NVENC adapter using the NVIDIA Video Codec SDK samples/API.
 2. Add SPS/PPS and keyframe-aware MediaCodec configuration and recovery.
-3. Implement Android reconnect state and connection controls.
+3. Improve Android reconnect UX for server restarts and provide explicit connect/disconnect controls.
 4. Recover DXGI duplication after display changes or access loss.
 5. Run CI after each code batch and test Wi-Fi + USB on physical devices.
