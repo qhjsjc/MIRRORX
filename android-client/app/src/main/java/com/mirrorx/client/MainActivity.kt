@@ -160,8 +160,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                                 frame.get(encoded)
                                 val target = decoder
                                 if (target != null && encoded.isNotEmpty()) {
-                                    target.start(width, height)
-                                    target.queueAccessUnit(encoded, pts)
+                                    target.queueAccessUnit(encoded, width, height, pts)
                                     runOnUiThread { status.text = "Receiving video: ${width}×${height}" }
                                 }
                             }
