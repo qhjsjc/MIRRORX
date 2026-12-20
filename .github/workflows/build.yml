@@ -93,3 +93,31 @@ jobs:
           path: android-client/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+  relay-server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install relay dependencies
+        run: npm install --prefix relay-server --no-audit --no-fund
+      - name: Check relay server syntax
+        run: node --check relay-server/server.js
+      - name: Smoke-test relay health endpoint
+        shell: bash
+        run: |
+          PORT=18080 node relay-server/server.js &
+          RELAY_PID=$!
+          trap 'kill $RELAY_PID 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:18080/healthz; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Relay health endpoint did not become ready."
+          exit 1
