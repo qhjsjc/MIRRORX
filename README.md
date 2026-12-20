@@ -47,7 +47,10 @@ Windows server:
 ```powershell
 cmake -S pc-server -B build/pc-server -A x64
 cmake --build build/pc-server --config Release
+.\\build\\pc-server\\Release\\mirrorx-server.exe --display=0 --fps=60 --bitrate=12000
 ```
+
+Available capture settings: `--display=N` selects a DXGI output index, `--fps=15|30|60` sets the requested frame rate, and `--bitrate=1000..50000` sets the encoder bitrate in Kbps. These values are passed to the encoder interface; actual video quality/throughput remains unavailable until the NVENC adapter is implemented.
 
 Android client:
 ```bash
