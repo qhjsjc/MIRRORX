@@ -187,6 +187,12 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         android.view.KeyEvent.KEYCODE_PAGE_UP -> 0x21
         android.view.KeyEvent.KEYCODE_PAGE_DOWN -> 0x22
         android.view.KeyEvent.KEYCODE_INSERT -> 0x2D
+        android.view.KeyEvent.KEYCODE_SHIFT_LEFT, android.view.KeyEvent.KEYCODE_SHIFT_RIGHT -> 0x10
+        android.view.KeyEvent.KEYCODE_CTRL_LEFT, android.view.KeyEvent.KEYCODE_CTRL_RIGHT -> 0x11
+        android.view.KeyEvent.KEYCODE_ALT_LEFT, android.view.KeyEvent.KEYCODE_ALT_RIGHT -> 0x12
+        android.view.KeyEvent.KEYCODE_META_LEFT, android.view.KeyEvent.KEYCODE_META_RIGHT -> 0x5B
+        in android.view.KeyEvent.KEYCODE_F1..android.view.KeyEvent.KEYCODE_F12 ->
+            0x70 + (keyCode - android.view.KeyEvent.KEYCODE_F1)
         else -> null
     }
 
