@@ -291,6 +291,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 }
             } finally {
                 activeSocket = null
+                decoder?.stop()
                 connecting = false
                 disconnectRequested = false
                 runOnUiThread {
