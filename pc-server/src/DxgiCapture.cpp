@@ -28,6 +28,12 @@ bool DxgiCapture::Initialize(unsigned int outputIndex) {
     if (FAILED(dxgiDevice->GetAdapter(&adapter))) return false;
     Microsoft::WRL::ComPtr<IDXGIOutput> output;
     if (FAILED(adapter->EnumOutputs(outputIndex, &output))) return false;
+    DXGI_OUTPUT_DESC outputDesc{};
+    if (FAILED(output->GetDesc(&outputDesc))) return false;
+    outputLeft_ = outputDesc.DesktopCoordinates.left;
+    outputTop_ = outputDesc.DesktopCoordinates.top;
+    outputWidth_ = static_cast<unsigned int>(outputDesc.DesktopCoordinates.right - outputDesc.DesktopCoordinates.left);
+    outputHeight_ = static_cast<unsigned int>(outputDesc.DesktopCoordinates.bottom - outputDesc.DesktopCoordinates.top);
     Microsoft::WRL::ComPtr<IDXGIOutput1> output1;
     if (FAILED(output.As(&output1))) return false;
     hr = output1->DuplicateOutput(device_.Get(), &duplication_);
@@ -60,5 +66,7 @@ void DxgiCapture::Shutdown() {
     duplication_.Reset();
     context_.Reset();
     device_.Reset();
+    outputLeft_ = outputTop_ = 0;
+    outputWidth_ = outputHeight_ = 0;
 }
 }
