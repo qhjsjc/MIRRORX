@@ -1,0 +1,161 @@
+package com.mirrorx.client
+
+import android.app.Activity
+import android.os.Bundle
+import android.view.Gravity
+import android.view.SurfaceHolder
+import android.view.SurfaceView
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import java.io.EOFException
+import java.net.Socket
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.concurrent.thread
+
+class MainActivity : Activity(), SurfaceHolder.Callback {
+    private lateinit var host: EditText
+    private lateinit var port: EditText
+    private lateinit var pin: EditText
+    private lateinit var status: TextView
+    private lateinit var preview: SurfaceView
+    private var decoder: H264Decoder? = null
+    @Volatile private var activeSocket: Socket? = null
+    @Volatile private var connecting = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(20, 24, 20, 16)
+        }
+        host = EditText(this).apply { hint = "PC IP address"; setText("192.168.0.10") }
+        port = EditText(this).apply { hint = "Port"; setText("47990"); inputType = 2 }
+        pin = EditText(this).apply { hint = "6-digit pairing PIN"; inputType = 2 }
+        status = TextView(this).apply { text = "Connect your PC and tablet to the same network." }
+        preview = SurfaceView(this).apply { holder.addCallback(this@MainActivity) }
+        val connect = Button(this).apply {
+            text = "Connect"
+            setOnClickListener { connectToPc() }
+        }
+        root.addView(host)
+        root.addView(port)
+        root.addView(pin)
+        root.addView(connect)
+        root.addView(status)
+        root.addView(preview, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+        setContentView(root)
+    }
+
+    override fun surfaceCreated(holder: SurfaceHolder) {
+        decoder = H264Decoder(holder.surface)
+    }
+
+    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
+
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
+        decoder?.stop()
+        decoder = null
+    }
+
+    private fun connectToPc() {
+        if (connecting) {
+            activeSocket?.close()
+            connecting = false
+            status.text = "Disconnecting…"
+            return
+        }
+        val address = host.text.toString().trim()
+        val portNumber = port.text.toString().toIntOrNull()
+        val pinNumber = pin.text.toString().toIntOrNull()
+        if (address.isBlank() || portNumber == null || portNumber !in 1..65535 ||
+            pinNumber == null || pinNumber !in 100000..999999) {
+            status.text = "Check the IP, port, and six-digit PIN."
+            return
+        }
+        connecting = true
+        status.text = "Connecting…"
+        thread(name = "MIRRORX-network") {
+            try {
+                Socket(address, portNumber).use { socket ->
+                    activeSocket = socket
+                    socket.tcpNoDelay = true
+                    socket.keepAlive = true
+                    socket.soTimeout = 10000
+                    val payload = ByteBuffer.allocate(6).order(ByteOrder.LITTLE_ENDIAN)
+                        .putInt(pinNumber).putShort(1).array()
+                    writePacket(socket, 1, payload)
+                    val (type, response) = readPacket(socket)
+                    if (type != 4) throw IllegalStateException("Unexpected pairing response")
+                    val result = String(response, Charsets.UTF_8)
+                    if (result != "PAIRING_ACCEPTED") throw IllegalStateException(result)
+                    runOnUiThread { status.text = "Paired. Waiting for video stream…" }
+                    socket.soTimeout = 0
+                    while (!socket.isClosed) {
+                        val (packetType, data) = readPacket(socket)
+                        if (packetType != 2 || data.size < 16) continue
+                        val frame = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
+                        val width = frame.int
+                        val height = frame.int
+                        val pts = frame.long
+                        if (width !in 1..8192 || height !in 1..8192) continue
+                        val encoded = ByteArray(data.size - 16)
+                        frame.get(encoded)
+                        val target = decoder
+                        if (target != null && encoded.isNotEmpty()) {
+                            target.start(width, height)
+                            target.queueAccessUnit(encoded, pts)
+                            runOnUiThread { status.text = "Receiving video: ${width}×${height}" }
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                if (connecting) runOnUiThread {
+                    status.text = "Disconnected: ${e.message ?: "connection closed"}"
+                }
+            } finally {
+                activeSocket = null
+                connecting = false
+            }
+        }
+    }
+
+    private fun writePacket(socket: Socket, type: Int, payload: ByteArray) {
+        val header = ByteBuffer.allocate(10).order(ByteOrder.LITTLE_ENDIAN)
+            .putInt(0x5852494D).putShort(type.toShort()).putInt(payload.size).array()
+        socket.getOutputStream().apply { write(header); write(payload); flush() }
+    }
+
+    private fun readPacket(socket: Socket): Pair<Int, ByteArray> {
+        val input = socket.getInputStream()
+        val header = ByteArray(10)
+        readFully(input, header)
+        val parsed = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
+        if (parsed.int != 0x5852494D) throw IllegalStateException("Invalid packet magic")
+        val type = parsed.short.toInt() and 0xffff
+        val length = parsed.int
+        if (length !in 0..(16 * 1024 * 1024)) throw IllegalStateException("Invalid packet length")
+        val payload = ByteArray(length)
+        readFully(input, payload)
+        return type to payload
+    }
+
+    private fun readFully(input: java.io.InputStream, data: ByteArray) {
+        var offset = 0
+        while (offset < data.size) {
+            val count = input.read(data, offset, data.size - offset)
+            if (count < 0) throw EOFException("Server closed the connection")
+            offset += count
+        }
+    }
+
+    override fun onDestroy() {
+        activeSocket?.close()
+        decoder?.stop()
+        super.onDestroy()
+    }
+}
