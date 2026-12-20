@@ -41,9 +41,9 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             val nx = (event.x / view.width.coerceAtLeast(1)).coerceIn(0f, 1f)
             val ny = (event.y / view.height.coerceAtLeast(1)).coerceIn(0f, 1f)
             when (event.action) {
-                android.view.MotionEvent.ACTION_DOWN -> sendInput(1, 1, nx, ny, 1)
+                android.view.MotionEvent.ACTION_DOWN -> { sendInput(0, 0, nx, ny, 0); sendInput(1, 1, nx, ny, 1) }
                 android.view.MotionEvent.ACTION_MOVE -> sendInput(0, 0, nx, ny, 0)
-                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> sendInput(1, 0, nx, ny, 1)
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> { sendInput(0, 0, nx, ny, 0); sendInput(1, 0, nx, ny, 1) }
             }
             true
         }
