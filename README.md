@@ -74,7 +74,7 @@ cmake --build build/pc-server --config Release
 ```
 
 Available settings in the Android connection screen:
-- Monitor index: DXGI output index (0 is usually the primary monitor).
+- Monitor index: choose one of the monitor indexes and resolutions printed in the Windows server console (0 is usually the primary monitor).
 - FPS: 15, 30, or 60.
 - Video bitrate: 1,000–50,000 Kbps when NVENC is enabled.
 
