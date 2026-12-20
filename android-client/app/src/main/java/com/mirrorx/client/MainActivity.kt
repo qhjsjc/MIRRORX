@@ -24,6 +24,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private var decoder: H264Decoder? = null
     @Volatile private var activeSocket: Socket? = null
     @Volatile private var connecting = false
+    private val outputLock = Any()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,6 +37,16 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         pin = EditText(this).apply { hint = "6-digit pairing PIN"; inputType = 2 }
         status = TextView(this).apply { text = "Connect your PC and tablet to the same network." }
         preview = SurfaceView(this).apply { holder.addCallback(this@MainActivity) }
+        preview.setOnTouchListener { view, event ->
+            val nx = (event.x / view.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+            val ny = (event.y / view.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+            when (event.action) {
+                android.view.MotionEvent.ACTION_DOWN -> sendInput(1, 1, nx, ny, 1)
+                android.view.MotionEvent.ACTION_MOVE -> sendInput(0, 0, nx, ny, 0)
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> sendInput(1, 0, nx, ny, 1)
+            }
+            true
+        }
         val connect = Button(this).apply {
             text = "Connect"
             setOnClickListener { connectToPc() }
@@ -124,10 +135,19 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         }
     }
 
+    private fun sendInput(kind: Int, action: Int, x: Float, y: Float, code: Int) {
+        val socket = activeSocket ?: return
+        val payload = ByteBuffer.allocate(14).order(ByteOrder.LITTLE_ENDIAN)
+            .put(kind.toByte()).put(action.toByte()).putFloat(x).putFloat(y).putInt(code).array()
+        runCatching { synchronized(outputLock) { writePacket(socket, 3, payload) } }
+    }
+
     private fun writePacket(socket: Socket, type: Int, payload: ByteArray) {
         val header = ByteBuffer.allocate(10).order(ByteOrder.LITTLE_ENDIAN)
             .putInt(0x5852494D).putShort(type.toShort()).putInt(payload.size).array()
-        socket.getOutputStream().apply { write(header); write(payload); flush() }
+        synchronized(outputLock) {
+            socket.getOutputStream().apply { write(header); write(payload); flush() }
+        }
     }
 
     private fun readPacket(socket: Socket): Pair<Int, ByteArray> {
