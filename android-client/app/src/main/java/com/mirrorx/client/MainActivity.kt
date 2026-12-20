@@ -122,45 +122,67 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         connecting = true
         status.text = "Connecting…"
         thread(name = "MIRRORX-network") {
+            var lastError: Exception? = null
             try {
-                Socket(address, portNumber).use { socket ->
-                    activeSocket = socket
-                    socket.tcpNoDelay = true
-                    socket.keepAlive = true
-                    socket.soTimeout = 10000
-                    val payload = ByteBuffer.allocate(6).order(ByteOrder.LITTLE_ENDIAN)
-                        .putInt(pinNumber).putShort(1).array()
-                    writePacket(socket, 1, payload)
-                    val (type, response) = readPacket(socket)
-                    if (type != 4) throw IllegalStateException("Unexpected pairing response")
-                    val result = String(response, Charsets.UTF_8)
-                    if (result != "PAIRING_ACCEPTED") throw IllegalStateException(result)
-                    runOnUiThread { status.text = "Paired. Waiting for video stream…" }
-                    socket.soTimeout = 0
-                    while (!socket.isClosed) {
-                        val (packetType, data) = readPacket(socket)
-                        if (packetType == 4) {
-                            val notice = String(data, Charsets.UTF_8)
-                            if (notice == "VIDEO_UNAVAILABLE_INPUT_ONLY") {
-                                runOnUiThread { status.text = "Paired. Video unavailable; remote input channel is ready." }
+                for (attempt in 0..2) {
+                    if (!connecting) break
+                    try {
+                        Socket(address, portNumber).use { socket ->
+                            activeSocket = socket
+                            socket.tcpNoDelay = true
+                            socket.keepAlive = true
+                            socket.soTimeout = 10000
+                            val payload = ByteBuffer.allocate(6).order(ByteOrder.LITTLE_ENDIAN)
+                                .putInt(pinNumber).putShort(1).array()
+                            writePacket(socket, 1, payload)
+                            val (type, response) = readPacket(socket)
+                            if (type != 4) throw IllegalStateException("Unexpected pairing response")
+                            val result = String(response, Charsets.UTF_8)
+                            if (result != "PAIRING_ACCEPTED") throw IllegalStateException(result)
+                            runOnUiThread { status.text = "Paired. Waiting for video stream…" }
+                            socket.soTimeout = 0
+                            while (!socket.isClosed && connecting) {
+                                val (packetType, data) = readPacket(socket)
+                                if (packetType == 4) {
+                                    val notice = String(data, Charsets.UTF_8)
+                                    if (notice == "VIDEO_UNAVAILABLE_INPUT_ONLY") {
+                                        runOnUiThread { status.text = "Paired. Video unavailable; remote input channel is ready." }
+                                    }
+                                    continue
+                                }
+                                if (packetType != 2 || data.size < 16) continue
+                                val frame = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
+                                val width = frame.int
+                                val height = frame.int
+                                val pts = frame.long
+                                if (width !in 1..8192 || height !in 1..8192) continue
+                                val encoded = ByteArray(data.size - 16)
+                                frame.get(encoded)
+                                val target = decoder
+                                if (target != null && encoded.isNotEmpty()) {
+                                    target.start(width, height)
+                                    target.queueAccessUnit(encoded, pts)
+                                    runOnUiThread { status.text = "Receiving video: ${width}×${height}" }
+                                }
                             }
-                            continue
                         }
-                        if (packetType != 2 || data.size < 16) continue
-                        val frame = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
-                        val width = frame.int
-                        val height = frame.int
-                        val pts = frame.long
-                        if (width !in 1..8192 || height !in 1..8192) continue
-                        val encoded = ByteArray(data.size - 16)
-                        frame.get(encoded)
-                        val target = decoder
-                        if (target != null && encoded.isNotEmpty()) {
-                            target.start(width, height)
-                            target.queueAccessUnit(encoded, pts)
-                            runOnUiThread { status.text = "Receiving video: ${width}×${height}" }
+                        lastError = null
+                        break
+                    } catch (e: Exception) {
+                        lastError = e
+                        activeSocket = null
+                        if (attempt < 2 && connecting) {
+                            runOnUiThread { status.text = "Connection lost. Retrying (${attempt + 1}/3)…" }
+                            Thread.sleep(1000)
+                        } else {
+                            throw e
                         }
+                    } finally {
+                        activeSocket = null
                     }
+                }
+                if (lastError == null && connecting) {
+                    runOnUiThread { status.text = "Disconnected." }
                 }
             } catch (e: Exception) {
                 if (connecting) runOnUiThread {
