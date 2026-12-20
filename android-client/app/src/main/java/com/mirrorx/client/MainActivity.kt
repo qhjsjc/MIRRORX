@@ -225,7 +225,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                             }
                             socket.soTimeout = 0
                             var lastFrameStatusAt = 0L
-                            while (!socket.isClosed && connecting) {
+                            while (!socket.isClosed && connecting && !disconnectRequested) {
                                 val (packetType, data) = readPacket(socket)
                                 if (packetType == 4) {
                                     val notice = String(data, Charsets.UTF_8)
