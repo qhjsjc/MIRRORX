@@ -59,7 +59,7 @@ bool ApplyRemoteInput(const InputPacket& p) {
         input.mi.dwFlags = MOUSEEVENTF_WHEEL;
         input.mi.mouseData = static_cast<DWORD>(p.code);
         break;
-    case 3:
+    case 3: {
         if (p.code < 1 || p.code > 255 || (p.action != 0 && p.action != 1)) return false;
         input.type = INPUT_KEYBOARD;
         input.ki.wVk = static_cast<WORD>(p.code);
@@ -70,6 +70,7 @@ bool ApplyRemoteInput(const InputPacket& p) {
         input.ki.dwFlags = (p.action ? 0 : KEYEVENTF_KEYUP) |
             (extended ? KEYEVENTF_EXTENDEDKEY : 0);
         break;
+    }
     default:
         return false;
     }
