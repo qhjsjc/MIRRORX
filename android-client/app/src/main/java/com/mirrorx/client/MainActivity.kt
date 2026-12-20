@@ -217,17 +217,17 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 for (attempt in 0..2) {
                     if (!connecting || disconnectRequested) break
                     try {
-                        connection = if (remoteMode) {
+                        val active = if (remoteMode) {
                             RemoteMirrorConnection.connect(address, pinText)
                         } else {
                             TcpMirrorConnection(address, portNumber!!)
                         }
-                        activeConnection = connection
+                        connection = active\n                        activeConnection = active
                         val payload = ByteBuffer.allocate(14).order(ByteOrder.LITTLE_ENDIAN)
                             .putInt(pinNumber!!).putShort(2).putShort(displayNumber.toShort())
                             .putShort(fpsNumber.toShort()).putInt(bitrateNumber).array()
-                        writePacket(connection, 1, payload)
-                        val (type, response) = readPacket(connection.input)
+                        writePacket(active, 1, payload)
+                        val (type, response) = readPacket(active.input)
                         if (type != 4) throw IllegalStateException("Unexpected pairing response")
                         val result = String(response, Charsets.UTF_8)
                         if (result != "PAIRING_ACCEPTED") throw IllegalStateException(result)
