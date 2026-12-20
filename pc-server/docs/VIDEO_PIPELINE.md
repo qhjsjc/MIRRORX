@@ -6,7 +6,9 @@
 2. `D3D11VideoConverter` converts BGRA to an NV12 Direct3D 11 texture on the GPU.
 3. `NvencEncoder` registers/maps that NV12 texture with NVENC and produces an H.264 Annex-B access unit.
 4. `FramePipeline` adds the frame dimensions/timestamp header and sends the access unit in a Video packet.
-5. Android extracts SPS/PPS from the first Annex-B access unit, configures `MediaCodec`, and renders decoded frames to the SurfaceView.
+5. Android extracts SPS/PPS from Annex-B access units, configures `MediaCodec`, and renders decoded frames to the SurfaceView.
+
+The protocol's version-2 Hello payload also negotiates the selected DXGI output, target frame rate, and bitrate before capture starts.
 
 The conversion uses a GPU video-processor stage and a separate NV12 texture. It is GPU-resident, but should not be described as zero-copy.
 
@@ -33,3 +35,4 @@ When the SDK root is omitted, the server still builds but video encoding is unav
 - The SDK-enabled NVENC path must additionally be compiled with the licensed SDK headers and tested on the target PC.
 - H.264 decoding depends on the target Android device's MediaCodec implementation and still requires a real PC-to-tablet streaming test.
 - Wi-Fi and ADB-reverse USB transport are implemented, but both require testing on the actual devices.
+- Monitor, FPS, and bitrate values are negotiated per Android connection. The server validates the selected monitor range, FPS options, and bitrate range.
