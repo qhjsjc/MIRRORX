@@ -2,13 +2,16 @@
 #include <windows.h>
 #include <algorithm>
 #include <cmath>
+#include <mutex>
 
 namespace mirrorx {
 namespace {
 int g_left = 0, g_top = 0;
 unsigned int g_width = 0, g_height = 0;
+std::mutex g_boundsMutex;
 }
 void SetRemoteInputBounds(int left, int top, unsigned int width, unsigned int height) {
+    std::lock_guard<std::mutex> lock(g_boundsMutex);
     g_left = left; g_top = top; g_width = width; g_height = height;
 }
 bool ApplyRemoteInput(const InputPacket& p) {
@@ -16,14 +19,21 @@ bool ApplyRemoteInput(const InputPacket& p) {
     switch (p.kind) {
     case 0: {
         if (!std::isfinite(p.x) || !std::isfinite(p.y)) return false;
+        int targetLeft = 0, targetTop = 0;
+        unsigned int selectedWidth = 0, selectedHeight = 0;
+        {
+            std::lock_guard<std::mutex> lock(g_boundsMutex);
+            targetLeft = g_left; targetTop = g_top;
+            selectedWidth = g_width; selectedHeight = g_height;
+        }
         const int virtualLeft = GetSystemMetrics(SM_XVIRTUALSCREEN);
         const int virtualTop = GetSystemMetrics(SM_YVIRTUALSCREEN);
         const int virtualWidth = std::max(1, GetSystemMetrics(SM_CXVIRTUALSCREEN));
         const int virtualHeight = std::max(1, GetSystemMetrics(SM_CYVIRTUALSCREEN));
-        const int targetWidth = g_width ? static_cast<int>(g_width) : virtualWidth;
-        const int targetHeight = g_height ? static_cast<int>(g_height) : virtualHeight;
-        const int targetLeft = g_width ? g_left : virtualLeft;
-        const int targetTop = g_height ? g_top : virtualTop;
+        const int targetWidth = selectedWidth ? static_cast<int>(selectedWidth) : virtualWidth;
+        const int targetHeight = selectedHeight ? static_cast<int>(selectedHeight) : virtualHeight;
+        targetLeft = selectedWidth ? targetLeft : virtualLeft;
+        targetTop = selectedHeight ? targetTop : virtualTop;
         const int screenX = targetLeft + static_cast<int>(std::clamp(p.x, 0.0f, 1.0f) * (targetWidth - 1));
         const int screenY = targetTop + static_cast<int>(std::clamp(p.y, 0.0f, 1.0f) * (targetHeight - 1));
         const LONG x = static_cast<LONG>(std::clamp(
