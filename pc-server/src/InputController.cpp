@@ -34,7 +34,12 @@ bool ApplyRemoteInput(const InputPacket& p) {
         if (p.code < 1 || p.code > 255 || (p.action != 0 && p.action != 1)) return false;
         input.type = INPUT_KEYBOARD;
         input.ki.wVk = static_cast<WORD>(p.code);
-        input.ki.dwFlags = p.action ? 0 : KEYEVENTF_KEYUP;
+        const bool extended = p.code == 0x21 || p.code == 0x22 || p.code == 0x23 ||
+            p.code == 0x24 || p.code == 0x25 || p.code == 0x26 ||
+            p.code == 0x27 || p.code == 0x28 || p.code == 0x2D ||
+            p.code == 0x2E || p.code == 0x5B || p.code == 0x5C;
+        input.ki.dwFlags = (p.action ? 0 : KEYEVENTF_KEYUP) |
+            (extended ? KEYEVENTF_EXTENDEDKEY : 0);
         break;
     default:
         return false;
