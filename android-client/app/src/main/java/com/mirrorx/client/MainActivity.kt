@@ -48,12 +48,13 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             setPadding(20, 24, 20, 16)
         }
         settingsPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        host = EditText(this).apply { hint = "PC IP address"; setText("192.168.0.10") }
-        port = EditText(this).apply { hint = "Port"; setText("47990"); inputType = 2 }
+        val preferences = getSharedPreferences("mirrorx_settings", MODE_PRIVATE)
+        host = EditText(this).apply { hint = "PC IP address"; setText(preferences.getString("host", "")) }
+        port = EditText(this).apply { hint = "Port"; setText(preferences.getString("port", "47990")); inputType = 2 }
         pin = EditText(this).apply { hint = "6-digit pairing PIN"; inputType = 2 }
-        displayIndex = EditText(this).apply { hint = "Monitor index (0 = main)"; setText("0"); inputType = 2 }
-        fps = EditText(this).apply { hint = "Frame rate (15 / 30 / 60)"; setText("60"); inputType = 2 }
-        bitrate = EditText(this).apply { hint = "Video bitrate Kbps (1000–50000)"; setText("12000"); inputType = 2 }
+        displayIndex = EditText(this).apply { hint = "Monitor index (0 = main)"; setText(preferences.getString("display", "0")); inputType = 2 }
+        fps = EditText(this).apply { hint = "Frame rate (15 / 30 / 60)"; setText(preferences.getString("fps", "60")); inputType = 2 }
+        bitrate = EditText(this).apply { hint = "Video bitrate Kbps (1000–50000)"; setText(preferences.getString("bitrate", "12000")); inputType = 2 }
         textToPc = EditText(this).apply {
             hint = "Type text to send to PC"
             setSingleLine(true)
@@ -191,6 +192,13 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             status.text = "Check the connection details, monitor, FPS, and bitrate."
             return
         }
+        getSharedPreferences("mirrorx_settings", MODE_PRIVATE).edit()
+            .putString("host", address)
+            .putString("port", portNumber.toString())
+            .putString("display", displayNumber.toString())
+            .putString("fps", fpsNumber.toString())
+            .putString("bitrate", bitrateNumber.toString())
+            .apply()
         disconnectRequested = false
         connecting = true
         status.text = "Connecting…"
