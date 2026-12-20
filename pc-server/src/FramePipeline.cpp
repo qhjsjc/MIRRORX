@@ -13,6 +13,7 @@ bool StreamCapturedFrames(SOCKET client, DxgiCapture& capture,
     auto nextFrameTime = std::chrono::steady_clock::now();
     while (maxFrames == 0 || sentFrames < maxFrames) {
         std::this_thread::sleep_until(nextFrameTime);
+        nextFrameTime += frameInterval;
         CapturedFrame frame;
         if (!capture.Acquire(frame, 100)) continue;
         Microsoft::WRL::ComPtr<ID3D11Texture2D> nv12;
@@ -32,7 +33,6 @@ bool StreamCapturedFrames(SOCKET client, DxgiCapture& capture,
         std::memcpy(payload.data() + sizeof(meta), encoded.data(), encoded.size());
         if (!SendPacket(client, PacketType::Video, payload)) return false;
         ++sentFrames;
-        nextFrameTime += frameInterval;
         const auto now = std::chrono::steady_clock::now();
         if (now > nextFrameTime + frameInterval * 3) nextFrameTime = now;
     }
