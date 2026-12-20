@@ -30,6 +30,10 @@ int main(int argc, char* argv[]) {
                 targetFps = static_cast<unsigned int>(std::stoul(option.substr(6)));
             else if (option.rfind("--bitrate=", 0) == 0)
                 bitrateKbps = static_cast<unsigned int>(std::stoul(option.substr(10)));
+            else if (option.rfind("--pin=", 0) == 0)
+                requestedPin = static_cast<std::uint32_t>(std::stoul(option.substr(6)));
+            else if (option == "--loopback")
+                loopbackOnly = true;
             else if (option == "--help") {
                 std::cout << "MIRRORX options: --display=N --fps=15|30|60 --bitrate=1000..50000\n";
                 return 0;
