@@ -9,6 +9,7 @@
 #include <thread>
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#include <mstcpip.h>
 #include <iostream>
 #include <string>
 #include <cstring>
@@ -80,6 +81,10 @@ int main(int argc, char* argv[]) {
             reinterpret_cast<const char*>(&noDelay), sizeof(noDelay));
         setsockopt(client, SOL_SOCKET, SO_KEEPALIVE,
             reinterpret_cast<const char*>(&keepAlive), sizeof(keepAlive));
+        tcp_keepalive keepaliveSettings{1, 10000, 3000};
+        DWORD keepaliveBytes = 0;
+        WSAIoctl(client, SIO_KEEPALIVE_VALS, &keepaliveSettings,
+            sizeof(keepaliveSettings), nullptr, 0, &keepaliveBytes, nullptr, nullptr);
         mirrorx::PacketHeader header{};
         std::vector<std::uint8_t> payload;
         const bool received = mirrorx::ReceivePacket(client, header, payload);
