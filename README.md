@@ -69,7 +69,7 @@ The firewall helper does not open the port on Public networks and does not confi
 
 Remote mode uses a relay so neither device needs to accept an inbound internet connection. The Windows PC connects outward to the relay through WSS and the Android tablet joins using the same temporary 8-digit code. The PC's local MIRRORX TCP listener is bound to 127.0.0.1 in remote mode.
 
-The relay is a WebSocket binary tunnel. It forwards the existing framed MIRRORX protocol without decoding video or input packets. WSS protects traffic between each device and the relay, but the relay terminates TLS and can technically access the forwarded stream; this is not end-to-end encryption.
+The relay is a WebSocket binary tunnel. It forwards the existing framed MIRRORX protocol without decoding video or input packets. WSS protects traffic between each device and the relay, but the relay terminates TLS and can technically access the forwarded stream; this is not end-to-end encryption. All video traffic passes through the relay, so it uses relay bandwidth. For an initial remote session, start with 30 FPS and 4,000 Kbps; 4 Mbps is roughly 1.8 GB of video data per hour before protocol overhead. The current relay is a TCP/WebSocket prototype, not a WebRTC low-latency media path.
 
 ### Current remote setup
 
