@@ -20,9 +20,11 @@ if ($Remove) {
     exit 0
 }
 
-$serverPath = Join-Path (Split-Path $PSScriptRoot -Parent) "build\pc-server\Release\mirrorx-server.exe"
+$root = Split-Path $PSScriptRoot -Parent
+$serverPath = Join-Path $root "build\pc-server\Release\mirrorx-server.exe"
+if (-not (Test-Path $serverPath)) { $serverPath = Join-Path $root "mirrorx-server.exe" }
 if (-not (Test-Path $serverPath)) {
-    throw "MIRRORX server executable not found. Run scripts\build-windows.bat first."
+    throw "MIRRORX server executable not found. Build the source checkout or download the Windows bundle."
 }
 
 Get-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue | Remove-NetFirewallRule
