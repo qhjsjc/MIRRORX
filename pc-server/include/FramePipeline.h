@@ -6,5 +6,6 @@
 namespace mirrorx {
 bool StreamCapturedFrames(SOCKET client, DxgiCapture& capture,
                           D3D11VideoConverter& converter,
-                          NvencEncoder& encoder, unsigned int maxFrames = 0);
+                          NvencEncoder& encoder, unsigned int maxFrames = 0,
+                          unsigned int targetFps = 60);
 }
