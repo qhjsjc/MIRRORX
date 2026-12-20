@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.SurfaceHolder
 import android.view.View
 import android.view.SurfaceView
+import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -53,7 +54,17 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         displayIndex = EditText(this).apply { hint = "Monitor index (0 = main)"; setText("0"); inputType = 2 }
         fps = EditText(this).apply { hint = "Frame rate (15 / 30 / 60)"; setText("60"); inputType = 2 }
         bitrate = EditText(this).apply { hint = "Video bitrate Kbps (1000–50000)"; setText("12000"); inputType = 2 }
-        textToPc = EditText(this).apply { hint = "Type text to send to PC" }
+        textToPc = EditText(this).apply {
+            hint = "Type text to send to PC"
+            setSingleLine(true)
+            imeOptions = EditorInfo.IME_ACTION_SEND
+            setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == EditorInfo.IME_ACTION_SEND) {
+                    sendTextToPc()
+                    true
+                } else false
+            }
+        }
         status = TextView(this).apply { text = "Connect your PC and tablet to the same network." }
         preview = SurfaceView(this).apply { holder.addCallback(this@MainActivity) }
         preview.isFocusableInTouchMode = true
@@ -126,19 +137,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         settingsPanel.addView(textToPc)
         settingsPanel.addView(Button(this).apply {
             text = "Send text to PC"
-            setOnClickListener {
-                if (activeSocket == null) {
-                    status.text = "Connect to the PC before sending text."
-                    return@setOnClickListener
-                }
-                val message = textToPc.text.toString()
-                message.forEach { character ->
-                    sendInput(4, 1, 0f, 0f, character.code)
-                    sendInput(4, 0, 0f, 0f, character.code)
-                }
-                textToPc.text.clear()
-                preview.requestFocus()
-            }
+            setOnClickListener { sendTextToPc() }
         })
         settingsPanel.addView(connectButton)
         settingsToggle = Button(this).apply {
@@ -287,6 +286,20 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 }
             }
         }
+    }
+
+    private fun sendTextToPc() {
+        if (activeSocket == null) {
+            status.text = "Connect to the PC before sending text."
+            return
+        }
+        val message = textToPc.text.toString()
+        message.forEach { character ->
+            sendInput(4, 1, 0f, 0f, character.code)
+            sendInput(4, 0, 0f, 0f, character.code)
+        }
+        textToPc.text.clear()
+        preview.requestFocus()
     }
 
     private fun windowsVirtualKey(keyCode: Int): Int? = when (keyCode) {
