@@ -19,7 +19,7 @@ Write-Host "Enter this code in the MIRRORX Android app."
 Write-Host "Keep this window open while the remote session is active."
 Write-Host ""
 
-$serverProcess = Start-Process -FilePath $server -ArgumentList "--pin=$code" -PassThru
+$serverProcess = Start-Process -FilePath $server -ArgumentList "--pin=$code", "--loopback" -PassThru
 try {
     $ready = $false
     for ($i = 0; $i -lt 30; $i++) {
