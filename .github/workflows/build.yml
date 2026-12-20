@@ -70,6 +70,9 @@ jobs:
           Copy-Item "scripts/setup-firewall.ps1" $scripts
           Copy-Item "scripts/configure-wol.bat" $scripts
           Copy-Item "scripts/configure-wol.ps1" $scripts
+          Copy-Item "scripts/install-autostart.bat" $scripts
+          Copy-Item "scripts/install-autostart.ps1" $scripts
+          Copy-Item "scripts/remove-autostart.bat" $scripts
           Copy-Item "docs/REMOTE_POWER_ON.md" $bundle
           Copy-Item "README.md" $bundle
           Compress-Archive -Path "$bundle/*" -DestinationPath "build/MIRRORX-Windows.zip" -Force
