@@ -69,8 +69,9 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 android.view.MotionEvent.ACTION_UP -> {
                     sendInput(0, 0, nx, ny, 0)
                     if (kotlin.math.hypot((event.x - downX).toDouble(), (event.y - downY).toDouble()) < 24.0) {
-                        sendInput(1, 1, nx, ny, 1)
-                        sendInput(1, 0, nx, ny, 1)
+                        val mouseButton = if (event.eventTime - event.downTime >= 500L) 2 else 1
+                        sendInput(1, 1, nx, ny, mouseButton)
+                        sendInput(1, 0, nx, ny, mouseButton)
                     }
                 }
                 android.view.MotionEvent.ACTION_CANCEL -> Unit
