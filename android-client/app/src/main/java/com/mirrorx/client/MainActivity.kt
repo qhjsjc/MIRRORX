@@ -43,8 +43,6 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         preview = SurfaceView(this).apply { holder.addCallback(this@MainActivity) }
         preview.isFocusableInTouchMode = true
         preview.setOnClickListener { preview.requestFocus() }
-        preview.isFocusableInTouchMode = true
-        preview.setOnClickListener { preview.requestFocus() }
         preview.setOnTouchListener { view, event ->
             val nx = (event.x / view.width.coerceAtLeast(1)).coerceIn(0f, 1f)
             val ny = (event.y / view.height.coerceAtLeast(1)).coerceIn(0f, 1f)
@@ -140,6 +138,13 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                     socket.soTimeout = 0
                     while (!socket.isClosed) {
                         val (packetType, data) = readPacket(socket)
+                        if (packetType == 4) {
+                            val notice = String(data, Charsets.UTF_8)
+                            if (notice == "VIDEO_UNAVAILABLE_INPUT_ONLY") {
+                                runOnUiThread { status.text = "Paired. Video unavailable; remote input channel is ready." }
+                            }
+                            continue
+                        }
                         if (packetType != 2 || data.size < 16) continue
                         val frame = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
                         val width = frame.int
