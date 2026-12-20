@@ -1,60 +1,88 @@
 # MIRRORX
 
-Windows 11 PC to Android tablet screen mirroring and remote-control prototype.
+Windows 11 PC to Android tablet screen mirroring and remote-control application.
 
-## Current implementation
+## Implemented components
 
-- Windows TCP listener and temporary six-digit PIN pairing.
-- DXGI Desktop Duplication capture class using D3D11 textures.
-- GPU video-processor conversion from captured BGRA frames to NV12.
-- Frame packet pipeline that passes NV12 textures to the H.264 encoder interface.
-- Android SurfaceView preview, framed TCP video receive loop, and MediaCodec decoder.
-- Remote mouse movement, tap-to-left-click, long-press right-click, and keyboard input packet paths (needs real-device validation).
-- Android two-finger scrolling and common keyboard keys (needs real-device validation).
-- Windows server accepts a new client after the previous connection disconnects.
-- If video capture or NVENC initialization fails, the paired session remains open for input-only control and Android displays a clear status message.
-- GitHub Actions build checks for the Windows C++ server and Android client.
+- Windows TCP server with six-digit temporary PIN pairing and single-client session handling.
+- DXGI Desktop Duplication capture using Direct3D 11.
+- GPU video-processor conversion from captured BGRA frames to an NV12 texture.
+- NVIDIA NVENC H.264 encoder adapter using the Video Codec SDK API when the SDK headers are configured.
+- H.264 Annex-B frame packets with frame dimensions and presentation timestamps.
+- Android SurfaceView video output using MediaCodec, configured from H.264 SPS/PPS parameter sets.
+- Touch-based pointer movement, tap-to-left-click, long-press right-click, two-finger wheel scrolling, and keyboard input.
+- Connection timeout, retry, connect/disconnect control, and input-only status handling.
+- DXGI device-loss recovery and capture/encoder reinitialization after display resolution changes.
+- Wi-Fi TCP transport and ADB reverse USB helper.
+- Windows and Android CI build workflows.
 
-## Important status
+## Current validation boundary
 
-**This is not yet a working screen-mirroring build.** The NVENC adapter is still a stub and returns failure, so live video is not transmitted yet. Latest GitHub Actions checks passed for both the Windows server and Android APK, but no physical PC/tablet connection test is claimed.
+The NVENC adapter is implemented in source, but it is compiled only when the NVIDIA Video Codec SDK headers are supplied. The default CI build intentionally does not include that separately licensed SDK. Therefore, a successful SDK-free build does not prove that hardware encoding is ready.
+
+No physical PC-to-tablet tests have been performed yet, by design. The complete feature set will be assembled before the first end-to-end device test. The following still require final validation after development:
+- SDK-enabled NVENC compilation and runtime initialization on the NVIDIA PC.
+- Real-time H.264 decode and display on the Android tablet.
+- Wi-Fi and ADB-reverse USB connection behavior.
+- Mouse, touch, keyboard, multi-monitor, and reconnect behavior under real use.
+- Frame rate, latency, bitrate, and thermal performance.
 
 ## Build requirements
 
 - Windows 10/11, Visual Studio 2022 C++ desktop workload, and CMake 3.24+.
 - Android Studio / Android SDK platform 35 and JDK 17.
-- NVIDIA Video Codec SDK for the remaining hardware encoder integration. The SDK is distributed separately by NVIDIA and is subject to its license.
+- NVIDIA Video Codec SDK for hardware H.264 encoding. The SDK is distributed separately by NVIDIA and is subject to its license.
+
+## Enable NVIDIA NVENC
+
+1. Download the NVIDIA Video Codec SDK from the [official NVIDIA SDK page](https://developer.nvidia.com/video-codec-sdk) and accept its license terms.
+2. Extract the SDK. The CMake root must contain `Interface/nvEncodeAPI.h`.
+3. Configure and build:
+
+```powershell
+cmake -S pc-server -B build/pc-server -A x64 -DMIRRORX_NVENC_SDK_ROOT="C:/SDKs/Video_Codec_SDK"
+cmake --build build/pc-server --config Release
+```
+
+4. Run on a Windows PC with a supported NVIDIA GPU and a current NVIDIA driver providing `nvEncodeAPI64.dll`.
+
+Without the SDK root, the server still builds, but the video encoder remains unavailable and the client can enter input-only mode.
 
 ## Connect over USB (ADB)
 
-USB networking uses Android Debug Bridge reverse forwarding so the Android app can connect to the PC through `127.0.0.1`; it does not require a public network port.
-
 1. Enable USB debugging on the Android tablet and connect it to the Windows PC.
-2. Build the Windows server, then double-click `scripts/start-usb.bat` (or run it from a terminal with optional server flags, for example `scripts\\start-usb.bat --fps=30`). The helper creates the ADB reverse tunnel, starts the server, and removes the tunnel when the server exits.
-3. In the Android app, set the host to `127.0.0.1` and port to `47990`, then enter the six-digit PIN shown by the server.
+2. Run `scripts/start-usb.bat`. The helper creates the ADB reverse tunnel, starts the server, and removes the tunnel when the server exits.
+3. In the Android app, set host to `127.0.0.1`, port to `47990`, and enter the six-digit PIN printed by the server.
 
-For Wi-Fi, put both devices on the same trusted private network, enter the PC's local IPv4 address, and allow the server through Windows Firewall on Private networks only.
+## Connect over Wi-Fi
+
+Connect both devices to the same trusted private Wi-Fi network. Enter the PC's local IPv4 address in the Android app and allow the server through Windows Firewall on Private networks only.
 
 ## Build
 
 Windows server:
+
 ```powershell
 cmake -S pc-server -B build/pc-server -A x64
 cmake --build build/pc-server --config Release
 .\\build\\pc-server\\Release\\mirrorx-server.exe --display=0 --fps=60 --bitrate=12000
 ```
 
-Available capture settings: `--display=N` selects a DXGI output index, `--fps=15|30|60` sets the requested frame rate, and `--bitrate=1000..50000` sets the encoder bitrate in Kbps. These values are passed to the encoder interface; actual video quality/throughput remains unavailable until the NVENC adapter is implemented.
+Available settings:
+- `--display=N`: DXGI output index.
+- `--fps=15|30|60`: target frame rate.
+- `--bitrate=1000..50000`: H.264 bitrate in Kbps when NVENC is enabled.
 
 Android client:
+
 ```bash
 gradle -p android-client assembleDebug
 ```
 
 ## Security
 
-This is a personal-use prototype and encrypted sessions are intentionally not included. The six-digit PIN is only a basic pairing gate; use only on a trusted private Wi-Fi network. Do not expose the server to the public internet or configure public port forwarding.
+This is a personal-use application and encrypted sessions are intentionally not included. The six-digit PIN is only a basic pairing gate. Use only on a trusted private network; do not expose the server to the public internet or configure public port forwarding.
 
 ## Performance terminology
 
-The current capture/conversion design keeps frame processing on the GPU but creates a separate NV12 texture for color conversion. It is not zero-copy. Performance and latency claims require profiling on the target PC and tablet.
+Capture and color conversion remain on the GPU, but conversion creates a separate NV12 texture. This is not a zero-copy pipeline. Performance and latency claims require profiling on the target PC and tablet.
