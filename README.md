@@ -9,9 +9,10 @@ Windows 11 PC to Android tablet screen mirroring and remote-control prototype.
 - GPU video-processor conversion from captured BGRA frames to NV12.
 - Frame packet pipeline that passes NV12 textures to the H.264 encoder interface.
 - Android SurfaceView preview, framed TCP video receive loop, and MediaCodec decoder.
-- Remote mouse movement and tap-to-click packet path (needs real-device validation).
+- Remote mouse movement, tap-to-left-click, long-press right-click, and keyboard input packet paths (needs real-device validation).
 - Android two-finger scrolling and common keyboard keys (needs real-device validation).
 - Windows server accepts a new client after the previous connection disconnects.
+- If video capture or NVENC initialization fails, the paired session remains open for input-only control and Android displays a clear status message.
 - GitHub Actions build checks for the Windows C++ server and Android client.
 
 ## Important status
@@ -26,10 +27,10 @@ Windows 11 PC to Android tablet screen mirroring and remote-control prototype.
 
 ## Connect over USB (ADB)
 
-USB networking uses Android Debug Bridge port forwarding; it does not require a public network port.
+USB networking uses Android Debug Bridge reverse forwarding so the Android app can connect to the PC through `127.0.0.1`; it does not require a public network port.
 
 1. Enable USB debugging on the Android tablet and connect it to the Windows PC.
-2. Build the Windows server, then double-click `scripts/start-usb.bat` (or run it from a terminal with optional server flags, for example `scripts\\start-usb.bat --fps=30`). The helper creates the ADB tunnel, starts the server, and removes the tunnel when the server exits.
+2. Build the Windows server, then double-click `scripts/start-usb.bat` (or run it from a terminal with optional server flags, for example `scripts\\start-usb.bat --fps=30`). The helper creates the ADB reverse tunnel, starts the server, and removes the tunnel when the server exits.
 3. In the Android app, set the host to `127.0.0.1` and port to `47990`, then enter the six-digit PIN shown by the server.
 
 For Wi-Fi, put both devices on the same trusted private network, enter the PC's local IPv4 address, and allow the server through Windows Firewall on Private networks only.
