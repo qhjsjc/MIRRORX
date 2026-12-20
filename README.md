@@ -65,6 +65,23 @@ Without the SDK root, the server still builds, but the video encoder remains una
 
 The firewall helper does not open the port on Public networks and does not configure router port forwarding.
 
+## Remote connection over the internet (in development)
+
+Remote mode uses a relay so neither device needs to accept an inbound internet connection. The Windows PC connects outward to the relay through WSS and the Android tablet joins using the same temporary 8-digit code. The PC's local MIRRORX TCP listener is bound to 127.0.0.1 in remote mode.
+
+The relay is a WebSocket binary tunnel. It forwards the existing framed MIRRORX protocol without decoding video or input packets. WSS protects traffic between each device and the relay, but the relay terminates TLS and can technically access the forwarded stream; this is not end-to-end encryption.
+
+### Current remote setup
+
+1. Deploy `relay-server/render.yaml` as a Render Blueprint. The relay is configured for the Render free plan; free instances can sleep while idle, so the first connection may take time to wake.
+2. Build the Windows bundle. Run `scripts/start-remote.bat` on the PC and keep its window open. It prints an 8-digit code and opens an outbound relay connection.
+3. In the Android app, enter the relay's HTTPS base URL in the host field (for example, `https://your-relay.onrender.com`) and the 8-digit code in the PIN field. Port is ignored in remote mode.
+4. Press Connect. Both devices can be on different networks.
+
+Do not share the 8-digit code publicly. It grants control of the PC while the remote session is active. Stop the PC launcher to end the session.
+
+Remote mode requires the relay to be deployed and the updated Android APK and Windows bundle to be installed. The remote path is still under CI validation and has not yet been tested on physical devices.
+
 ## Build
 
 Windows server (easiest: run `scripts/build-windows.bat`):
