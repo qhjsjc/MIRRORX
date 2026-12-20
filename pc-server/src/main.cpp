@@ -31,7 +31,7 @@ int main() {
     address.sin_addr.s_addr = htonl(INADDR_ANY);
     address.sin_port = htons(47990);
     if (bind(listener, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == SOCKET_ERROR ||
-        listen(listener, 1) == SOCKET_ERROR) {
+        listen(listener, 4) == SOCKET_ERROR) {
         std::cerr << "Could not bind TCP port 47990.\n";
         closesocket(listener); WSACleanup(); return 1;
     }
