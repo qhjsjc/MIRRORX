@@ -112,3 +112,15 @@ This is a personal-use application and encrypted sessions are intentionally not 
 ## Performance terminology
 
 Capture and color conversion remain on the GPU, but conversion creates a separate NV12 texture. This is not a zero-copy pipeline. Performance and latency claims require profiling on the target PC and tablet.
+
+
+## Remote power-on from Windows shutdown (S5)
+
+MIRRORX is adding a tablet-to-router Wake-on-LAN flow for starting the PC while Windows is shut down. The home router must send the final magic packet on the wired home LAN; a cloud relay cannot broadcast into a private LAN by itself.
+
+1. Run scripts/configure-wol.bat as Administrator and select the wired Ethernet adapter.
+2. Enable Wake-on-LAN / Wake from S5 in BIOS/UEFI.
+3. Configure the router's supported remote-WOL feature for the PC's wired Ethernet MAC address.
+4. Test waking the fully shut-down PC from the router's own remote-WOL interface.
+
+Router APIs are vendor/model-specific. The actual MIRRORX tablet wake integration and persistent post-boot remote connection are not complete yet. See docs/REMOTE_POWER_ON.md. The router manufacturer, exact model, and firmware are required before implementing a safe, reliable router adapter.
