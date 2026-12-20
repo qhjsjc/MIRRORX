@@ -67,7 +67,7 @@ int main(int argc, char* argv[]) {
     }
     std::cout << "MIRRORX server listening on TCP 47990.\n"
               << "Temporary pairing PIN: " << pairingPin << "\n"
-              << "Capture display: " << displayIndex << ", target: " << targetFps
+              << "Capture display: " << sessionDisplayIndex << ", target: " << sessionFps
               << " FPS, " << bitrateKbps << " Kbps\n"
               << "Waiting for Android client…\n";
 
@@ -77,14 +77,26 @@ int main(int argc, char* argv[]) {
         std::vector<std::uint8_t> payload;
         const bool received = mirrorx::ReceivePacket(client, header, payload);
         bool paired = false;
+        unsigned int sessionDisplayIndex = displayIndex;
+        unsigned int sessionFps = targetFps;
+        unsigned int sessionBitrateKbps = bitrateKbps;
         if (received && header.type == static_cast<std::uint16_t>(mirrorx::PacketType::Hello) &&
             payload.size() == sizeof(mirrorx::HelloPayload)) {
             mirrorx::HelloPayload hello{};
             std::memcpy(&hello, payload.data(), sizeof(hello));
+            const bool settingsValid = hello.displayIndex <= 15 &&
+                (hello.fps == 15 || hello.fps == 30 || hello.fps == 60) &&
+                hello.bitrateKbps >= 1000 && hello.bitrateKbps <= 50000;
             const std::string reply =
                 hello.version != mirrorx::kProtocolVersion ? "PROTOCOL_VERSION_MISMATCH" :
-                hello.pin != pairingPin ? "PAIRING_REJECTED" : "PAIRING_ACCEPTED";
+                hello.pin != pairingPin ? "PAIRING_REJECTED" :
+                !settingsValid ? "INVALID_STREAM_SETTINGS" : "PAIRING_ACCEPTED";
             paired = reply == "PAIRING_ACCEPTED";
+            if (paired) {
+                sessionDisplayIndex = hello.displayIndex;
+                sessionFps = hello.fps;
+                sessionBitrateKbps = hello.bitrateKbps;
+            }
             std::vector<std::uint8_t> bytes(reply.begin(), reply.end());
             mirrorx::SendPacket(client, mirrorx::PacketType::Status, bytes);
         }
@@ -108,7 +120,7 @@ int main(int argc, char* argv[]) {
 
             bool videoStarted = false;
             mirrorx::DxgiCapture capture;
-            if (!capture.Initialize(displayIndex)) {
+            if (!capture.Initialize(sessionDisplayIndex)) {
                 std::cerr << "DXGI Desktop Duplication initialization failed. Input-only session remains available.\n";
             } else {
                 mirrorx::SetRemoteInputBounds(capture.OutputLeft(), capture.OutputTop(),
@@ -124,11 +136,11 @@ int main(int argc, char* argv[]) {
                     mirrorx::NvencEncoder encoder;
                     if (!converter.Initialize(capture.Device(), width, height)) {
                         std::cerr << "D3D11 BGRA-to-NV12 conversion initialization failed.\n";
-                    } else if (!encoder.Initialize(capture.Device(), width, height, targetFps, bitrateKbps)) {
+                    } else if (!encoder.Initialize(capture.Device(), width, height, sessionFps, sessionBitrateKbps)) {
                         std::cerr << "NVENC is not ready. Input-only session remains available.\n";
                     } else {
                         videoStarted = true;
-                        mirrorx::StreamCapturedFrames(client, capture, converter, encoder, 0, targetFps, bitrateKbps);
+                        mirrorx::StreamCapturedFrames(client, capture, converter, encoder, 0, sessionFps, sessionBitrateKbps);
                     }
                 }
             }
