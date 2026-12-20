@@ -19,6 +19,8 @@ public:
     bool Acquire(CapturedFrame& frame, unsigned int timeoutMs = 16);
     void ReleaseFrame();
     void Shutdown();
+    bool IsReady() const { return duplication_ != nullptr; }
+    unsigned int OutputIndex() const { return outputIndex_; }
     int OutputLeft() const { return outputLeft_; }
     int OutputTop() const { return outputTop_; }
     unsigned int OutputWidth() const { return outputWidth_; }
@@ -30,6 +32,7 @@ private:
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> context_;
     Microsoft::WRL::ComPtr<IDXGIOutputDuplication> duplication_;
     bool frameAcquired_ = false;
+    unsigned int outputIndex_ = 0;
     int outputLeft_ = 0, outputTop_ = 0;
     unsigned int outputWidth_ = 0, outputHeight_ = 0;
 };
