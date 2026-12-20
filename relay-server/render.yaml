@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: mirrorx-relay
+    runtime: node
+    plan: free
+    rootDir: relay-server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
