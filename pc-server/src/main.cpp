@@ -111,6 +111,8 @@ int main(int argc, char* argv[]) {
             if (!capture.Initialize(displayIndex)) {
                 std::cerr << "DXGI Desktop Duplication initialization failed. Input-only session remains available.\n";
             } else {
+                mirrorx::SetRemoteInputBounds(capture.OutputLeft(), capture.OutputTop(),
+                    capture.OutputWidth(), capture.OutputHeight());
                 mirrorx::CapturedFrame firstFrame;
                 if (!capture.Acquire(firstFrame, 1000)) {
                     std::cerr << "No desktop frame available from DXGI. Input-only session remains available.\n";
