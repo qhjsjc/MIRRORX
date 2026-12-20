@@ -67,7 +67,7 @@ int main(int argc, char* argv[]) {
     }
     std::cout << "MIRRORX server listening on TCP 47990.\n"
               << "Temporary pairing PIN: " << pairingPin << "\n"
-              << "Capture display: " << sessionDisplayIndex << ", target: " << sessionFps
+              << "Default capture display: " << displayIndex << ", target: " << targetFps
               << " FPS, " << bitrateKbps << " Kbps\n"
               << "Waiting for Android client…\n";
 
