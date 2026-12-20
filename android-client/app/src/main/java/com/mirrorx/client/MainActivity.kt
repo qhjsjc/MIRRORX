@@ -31,7 +31,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private lateinit var settingsPanel: LinearLayout
     private lateinit var settingsToggle: Button
     private lateinit var preview: SurfaceView
-    private var decoder: H264Decoder? = null
+    @Volatile private var decoder: H264Decoder? = null
     @Volatile private var activeSocket: Socket? = null
     @Volatile private var connecting = false
     @Volatile private var disconnectRequested = false
