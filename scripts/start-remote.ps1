@@ -7,6 +7,8 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
 $server = Join-Path $root "build\pc-server\Release\mirrorx-server.exe"
 $agent = Join-Path $root "build\pc-agent\mirrorx-relay-agent.exe"
+if (-not (Test-Path $server)) { $server = Join-Path $root "mirrorx-server.exe" }
+if (-not (Test-Path $agent)) { $agent = Join-Path $root "mirrorx-relay-agent.exe" }
 
 if (-not (Test-Path $server)) { throw "MIRRORX server executable not found. Build the Windows package first." }
 if (-not (Test-Path $agent)) { throw "MIRRORX relay agent not found. Build the Windows package first." }
