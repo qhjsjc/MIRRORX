@@ -39,8 +39,8 @@ int main() {
               << "Temporary pairing PIN: " << pairingPin << "\n"
               << "Waiting for Android client…\n";
 
-    SOCKET client = accept(listener, nullptr, nullptr);
-    if (client != INVALID_SOCKET) {
+    SOCKET client = INVALID_SOCKET;
+    while ((client = accept(listener, nullptr, nullptr)) != INVALID_SOCKET) {
         mirrorx::PacketHeader header{};
         std::vector<std::uint8_t> payload;
         const bool received = mirrorx::ReceivePacket(client, header, payload);
@@ -99,6 +99,7 @@ int main() {
             }
         }
         closesocket(client);
+        std::cout << "Client disconnected. Waiting for another connection…\n";
     }
     closesocket(listener);
     WSACleanup();
