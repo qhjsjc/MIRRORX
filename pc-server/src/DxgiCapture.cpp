@@ -12,14 +12,42 @@ bool DxgiCapture::Initialize(unsigned int outputIndex) {
     constexpr D3D_FEATURE_LEVEL levels[] = {
         D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0
     };
-    HRESULT hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr,
-        D3D11_CREATE_DEVICE_BGRA_SUPPORT, levels, ARRAYSIZE(levels),
-        D3D11_SDK_VERSION, &device_, &selected, &context_);
+    const UINT flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_VIDEO_SUPPORT;
+
+    // Prefer NVIDIA when the requested display is attached to it so the same
+    // D3D11 device can be consumed by NVENC without a cross-adapter copy.
+    Microsoft::WRL::ComPtr<IDXGIAdapter1> nvidiaAdapter;
+    Microsoft::WRL::ComPtr<IDXGIFactory1> factory;
+    if (SUCCEEDED(CreateDXGIFactory1(IID_PPV_ARGS(&factory)))) {
+        for (UINT index = 0;; ++index) {
+            Microsoft::WRL::ComPtr<IDXGIAdapter1> candidate;
+            if (factory->EnumAdapters1(index, &candidate) == DXGI_ERROR_NOT_FOUND) break;
+            DXGI_ADAPTER_DESC1 desc{};
+            if (FAILED(candidate->GetDesc1(&desc)) || desc.VendorId != 0x10DE) continue;
+            Microsoft::WRL::ComPtr<IDXGIOutput> requestedOutput;
+            if (SUCCEEDED(candidate->EnumOutputs(outputIndex, &requestedOutput))) {
+                nvidiaAdapter = candidate;
+                break;
+            }
+        }
+    }
+
+    HRESULT hr = E_FAIL;
+    if (nvidiaAdapter) {
+        hr = D3D11CreateDevice(nvidiaAdapter.Get(), D3D_DRIVER_TYPE_UNKNOWN, nullptr,
+            flags, levels, ARRAYSIZE(levels), D3D11_SDK_VERSION,
+            &device_, &selected, &context_);
+    }
+    if (FAILED(hr)) {
+        hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr,
+            flags, levels, ARRAYSIZE(levels), D3D11_SDK_VERSION,
+            &device_, &selected, &context_);
+    }
     if (FAILED(hr)) {
         const D3D_FEATURE_LEVEL fallback[] = {D3D_FEATURE_LEVEL_11_0};
         hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr,
-            D3D11_CREATE_DEVICE_BGRA_SUPPORT, fallback, ARRAYSIZE(fallback),
-            D3D11_SDK_VERSION, &device_, &selected, &context_);
+            flags, fallback, ARRAYSIZE(fallback), D3D11_SDK_VERSION,
+            &device_, &selected, &context_);
     }
     if (FAILED(hr)) return false;
 
@@ -44,7 +72,6 @@ bool DxgiCapture::Initialize(unsigned int outputIndex) {
     }
     return true;
 }
-
 bool DxgiCapture::Acquire(CapturedFrame& frame, unsigned int timeoutMs) {
     if (!duplication_ || frameAcquired_) return false;
     Microsoft::WRL::ComPtr<IDXGIResource> resource;
