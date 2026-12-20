@@ -130,10 +130,12 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 for (attempt in 0..2) {
                     if (!connecting) break
                     try {
-                        Socket(address, portNumber).use { socket ->
+                        Socket().apply {
+                            tcpNoDelay = true
+                            keepAlive = true
+                            connect(InetSocketAddress(address, portNumber), 5000)
+                        }.use { socket ->
                             activeSocket = socket
-                            socket.tcpNoDelay = true
-                            socket.keepAlive = true
                             socket.soTimeout = 10000
                             val payload = ByteBuffer.allocate(6).order(ByteOrder.LITTLE_ENDIAN)
                                 .putInt(pinNumber).putShort(1).array()
