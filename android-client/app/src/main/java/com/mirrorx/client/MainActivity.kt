@@ -25,6 +25,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     @Volatile private var activeSocket: Socket? = null
     @Volatile private var connecting = false
     private val outputLock = Any()
+    private var lastTouchY = 0f
+    private val wheelThreshold = 48f
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,6 +39,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         pin = EditText(this).apply { hint = "6-digit pairing PIN"; inputType = 2 }
         status = TextView(this).apply { text = "Connect your PC and tablet to the same network." }
         preview = SurfaceView(this).apply { holder.addCallback(this@MainActivity) }
+        preview.isFocusableInTouchMode = true
+        preview.setOnClickListener { preview.requestFocus() }
         preview.setOnTouchListener { view, event ->
             val nx = (event.x / view.width.coerceAtLeast(1)).coerceIn(0f, 1f)
             val ny = (event.y / view.height.coerceAtLeast(1)).coerceIn(0f, 1f)
@@ -133,6 +137,47 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 connecting = false
             }
         }
+    }
+
+    private fun windowsVirtualKey(keyCode: Int): Int? = when (keyCode) {
+        in android.view.KeyEvent.KEYCODE_A..android.view.KeyEvent.KEYCODE_Z ->
+            0x41 + (keyCode - android.view.KeyEvent.KEYCODE_A)
+        in android.view.KeyEvent.KEYCODE_0..android.view.KeyEvent.KEYCODE_9 ->
+            0x30 + (keyCode - android.view.KeyEvent.KEYCODE_0)
+        android.view.KeyEvent.KEYCODE_ENTER -> 0x0D
+        android.view.KeyEvent.KEYCODE_ESCAPE -> 0x1B
+        android.view.KeyEvent.KEYCODE_DEL -> 0x08
+        android.view.KeyEvent.KEYCODE_TAB -> 0x09
+        android.view.KeyEvent.KEYCODE_SPACE -> 0x20
+        android.view.KeyEvent.KEYCODE_DPAD_LEFT -> 0x25
+        android.view.KeyEvent.KEYCODE_DPAD_UP -> 0x26
+        android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> 0x27
+        android.view.KeyEvent.KEYCODE_DPAD_DOWN -> 0x28
+        android.view.KeyEvent.KEYCODE_HOME -> 0x24
+        android.view.KeyEvent.KEYCODE_MOVE_END -> 0x23
+        android.view.KeyEvent.KEYCODE_FORWARD_DEL -> 0x2E
+        android.view.KeyEvent.KEYCODE_PAGE_UP -> 0x21
+        android.view.KeyEvent.KEYCODE_PAGE_DOWN -> 0x22
+        android.view.KeyEvent.KEYCODE_INSERT -> 0x2D
+        else -> null
+    }
+
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        val vk = windowsVirtualKey(keyCode) ?: return super.onKeyDown(keyCode, event)
+        if (::preview.isInitialized && preview.hasFocus()) {
+            sendInput(3, 1, 0f, 0f, vk)
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        val vk = windowsVirtualKey(keyCode) ?: return super.onKeyUp(keyCode, event)
+        if (::preview.isInitialized && preview.hasFocus()) {
+            sendInput(3, 0, 0f, 0f, vk)
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
     }
 
     private fun sendInput(kind: Int, action: Int, x: Float, y: Float, code: Int) {
