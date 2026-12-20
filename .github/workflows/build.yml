@@ -27,6 +27,13 @@ jobs:
           $errors = $null
           [System.Management.Automation.Language.Parser]::ParseFile('scripts/setup-firewall.ps1', [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count -gt 0) { $errors | Format-List; exit 1 }
+      - name: Validate Wake-on-LAN PowerShell syntax
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile('scripts/configure-wol.ps1', [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | Format-List; exit 1 }
       - name: Configure CMake
         run: cmake -S pc-server -B build/pc-server -A x64
       - name: Build Windows server
@@ -54,6 +61,9 @@ jobs:
           Copy-Item "scripts/start-remote.ps1" $scripts
           Copy-Item "scripts/setup-firewall.bat" $scripts
           Copy-Item "scripts/setup-firewall.ps1" $scripts
+          Copy-Item "scripts/configure-wol.bat" $scripts
+          Copy-Item "scripts/configure-wol.ps1" $scripts
+          Copy-Item "docs/REMOTE_POWER_ON.md" $bundle
           Copy-Item "README.md" $bundle
           Compress-Archive -Path "$bundle/*" -DestinationPath "build/MIRRORX-Windows.zip" -Force
       - name: Upload Windows server bundle
