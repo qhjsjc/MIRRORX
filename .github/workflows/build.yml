@@ -15,16 +15,19 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
+      # Repository name ends with a period; use a Windows-safe checkout path.
       - uses: actions/checkout@v4
+        with:
+          path: source
       - name: Configure CMake
-        run: cmake -S pc-server -B build/pc-server -A x64
+        run: cmake -S source/pc-server -B source/build/pc-server -A x64
       - name: Build Windows server
-        run: cmake --build build/pc-server --config Release
+        run: cmake --build source/build/pc-server --config Release
       - name: Upload Windows server
         uses: actions/upload-artifact@v4
         with:
           name: mirrorx-windows-server
-          path: build/pc-server/Release/mirrorx-server.exe
+          path: source/build/pc-server/Release/mirrorx-server.exe
           if-no-files-found: error
           retention-days: 14
 
@@ -38,13 +41,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      # Use the SDK already installed on GitHub's hosted Ubuntu runner.
+      # setup-android@v3 also requests the removed legacy "tools" package.
+      - name: Accept Android SDK licenses
+        shell: bash
+        run: yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses
+      - name: Install Android platform
+        shell: bash
+        run: "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Install Android platform
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Build Android client
         run: gradle -p android-client assembleDebug
       - name: Upload Android APK
