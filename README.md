@@ -52,16 +52,20 @@ Without the SDK root, the server still builds, but the video encoder remains una
 ## Connect over USB (ADB)
 
 1. Enable USB debugging on the Android tablet and connect it to the Windows PC.
-2. Run `scripts/start-usb.bat`. The helper creates the ADB reverse tunnel, starts the server, and removes the tunnel when the server exits.
+2. Build the server using `scripts/build-windows.bat` if it has not been built yet.
+3. Run `scripts/start-usb.bat`. The helper creates the ADB reverse tunnel, starts the server, and removes the tunnel when the server exits.
 3. In the Android app, set host to `127.0.0.1`, port to `47990`, and enter the six-digit PIN printed by the server.
 
 ## Connect over Wi-Fi
 
-Connect both devices to the same trusted private Wi-Fi network. Enter the PC's local IPv4 address in the Android app and allow the server through Windows Firewall on Private networks only.
+1. Connect both devices to the same trusted private Wi-Fi network.
+2. Run `scripts/start-wifi.bat` on the PC. It displays the PC's local IPv4 address and the server prints the temporary PIN.
+3. Allow MIRRORX through Windows Firewall on Private networks only.
+4. Enter the PC's local IPv4 address and the PIN in the Android app.
 
 ## Build
 
-Windows server:
+Windows server (easiest: run `scripts/build-windows.bat`):
 
 ```powershell
 cmake -S pc-server -B build/pc-server -A x64
