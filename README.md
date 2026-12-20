@@ -30,7 +30,7 @@ No physical PC-to-tablet tests have been performed yet, by design. The complete 
 
 ## Build requirements
 
-- Windows 10/11, Visual Studio 2022 C++ desktop workload, and CMake 3.24+.
+- Windows 10/11, Visual Studio 2022 C++ desktop workload, and CMake 3.24+. Go 1.22+ is needed only when building the remote relay agent from source; the Windows release ZIP includes the prebuilt agent.
 - Android Studio / Android SDK platform 35 and JDK 17.
 - NVIDIA Video Codec SDK for hardware H.264 encoding. The SDK is distributed separately by NVIDIA and is subject to its license.
 
