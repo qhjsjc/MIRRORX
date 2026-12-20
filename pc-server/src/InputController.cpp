@@ -71,6 +71,12 @@ bool ApplyRemoteInput(const InputPacket& p) {
             (extended ? KEYEVENTF_EXTENDEDKEY : 0);
         break;
     }
+    case 4:
+        if (p.code < 0 || p.code > 0xFFFF || (p.action != 0 && p.action != 1)) return false;
+        input.type = INPUT_KEYBOARD;
+        input.ki.wScan = static_cast<WORD>(p.code);
+        input.ki.dwFlags = KEYEVENTF_UNICODE | (p.action ? 0 : KEYEVENTF_KEYUP);
+        break;
     default:
         return false;
     }
