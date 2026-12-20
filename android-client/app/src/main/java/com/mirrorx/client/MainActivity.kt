@@ -26,6 +26,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     @Volatile private var connecting = false
     private val outputLock = Any()
     private var lastTouchY = 0f
+    private var downX = 0f
+    private var downY = 0f
     private val wheelThreshold = 48f
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,24 +48,34 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         preview.setOnTouchListener { view, event ->
             val nx = (event.x / view.width.coerceAtLeast(1)).coerceIn(0f, 1f)
             val ny = (event.y / view.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-            when (event.action) {
+            when (event.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> {
+                    downX = event.x
+                    downY = event.y
                     lastTouchY = event.y
+                    preview.requestFocus()
                     sendInput(0, 0, nx, ny, 0)
-                    sendInput(1, 1, nx, ny, 1)
                 }
+                android.view.MotionEvent.ACTION_POINTER_DOWN -> lastTouchY = event.y
                 android.view.MotionEvent.ACTION_MOVE -> {
-                    sendInput(0, 0, nx, ny, 0)
-                    val delta = lastTouchY - event.y
-                    if (kotlin.math.abs(delta) >= wheelThreshold) {
-                        sendInput(2, 1, nx, ny, if (delta > 0) 120 else -120)
-                        lastTouchY = event.y
+                    if (event.pointerCount >= 2) {
+                        val delta = lastTouchY - event.y
+                        if (kotlin.math.abs(delta) >= wheelThreshold) {
+                            sendInput(2, 1, nx, ny, if (delta > 0) 120 else -120)
+                            lastTouchY = event.y
+                        }
+                    } else {
+                        sendInput(0, 0, nx, ny, 0)
                     }
                 }
-                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                android.view.MotionEvent.ACTION_UP -> {
                     sendInput(0, 0, nx, ny, 0)
-                    sendInput(1, 0, nx, ny, 1)
+                    if (kotlin.math.hypot((event.x - downX).toDouble(), (event.y - downY).toDouble()) < 24.0) {
+                        sendInput(1, 1, nx, ny, 1)
+                        sendInput(1, 0, nx, ny, 1)
+                    }
                 }
+                android.view.MotionEvent.ACTION_CANCEL -> Unit
             }
             true
         }
