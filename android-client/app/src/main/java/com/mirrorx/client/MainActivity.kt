@@ -131,7 +131,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         if (address.isBlank() || portNumber == null || portNumber !in 1..65535 ||
             pinNumber == null || pinNumber !in 100000..999999 ||
             displayNumber == null || displayNumber !in 0..15 ||
-            fpsNumber !in listOf(15, 30, 60) ||
+            fpsNumber == null || fpsNumber !in listOf(15, 30, 60) ||
             bitrateNumber == null || bitrateNumber !in 1000..50000) {
             status.text = "Check the connection details, monitor, FPS, and bitrate."
             return
