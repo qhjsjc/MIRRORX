@@ -7,7 +7,6 @@ namespace mirrorx {
 void PrintAvailableDisplays() {
     Microsoft::WRL::ComPtr<IDXGIFactory1> factory;
     if (FAILED(CreateDXGIFactory1(IID_PPV_ARGS(&factory)))) return;
-
     Microsoft::WRL::ComPtr<IDXGIAdapter1> selectedAdapter;
     for (UINT adapterIndex = 0;; ++adapterIndex) {
         Microsoft::WRL::ComPtr<IDXGIAdapter1> candidate;
@@ -15,18 +14,10 @@ void PrintAvailableDisplays() {
         DXGI_ADAPTER_DESC1 desc{};
         if (FAILED(candidate->GetDesc1(&desc)) || desc.VendorId != 0x10DE) continue;
         Microsoft::WRL::ComPtr<IDXGIOutput> output;
-        if (SUCCEEDED(candidate->EnumOutputs(0, &output))) {
-            selectedAdapter = candidate;
-            break;
-        }
+        if (SUCCEEDED(candidate->EnumOutputs(0, &output))) { selectedAdapter = candidate; break; }
     }
-    if (!selectedAdapter) {
-        if (FAILED(factory->EnumAdapters1(0, &selectedAdapter))) return;
-    }
-
-    DXGI_ADAPTER_DESC1 adapterDesc{};
-    selectedAdapter->GetDesc1(&adapterDesc);
-    std::wcout << L"Available displays on " << adapterDesc.Description << L":\n";
+    if (!selectedAdapter && FAILED(factory->EnumAdapters1(0, &selectedAdapter))) return;
+    std::cout << "Available display indexes on the selected capture adapter:\\n";
     for (UINT outputIndex = 0;; ++outputIndex) {
         Microsoft::WRL::ComPtr<IDXGIOutput> output;
         if (selectedAdapter->EnumOutputs(outputIndex, &output) == DXGI_ERROR_NOT_FOUND) break;
@@ -34,12 +25,10 @@ void PrintAvailableDisplays() {
         if (FAILED(output->GetDesc(&desc))) continue;
         const auto width = desc.DesktopCoordinates.right - desc.DesktopCoordinates.left;
         const auto height = desc.DesktopCoordinates.bottom - desc.DesktopCoordinates.top;
-        std::wcout << L"  [" << outputIndex << L"] " << desc.DeviceName
-                   << L"  " << width << L"x" << height << L"\n";
+        std::cout << "  [" << outputIndex << "] " << width << "x" << height << "\\n";
     }
-    std::wcout << L"Select the index in the Android app's Monitor index setting.\n";
+    std::cout << "Select the index in the Android app Monitor index setting.\\n";
 }
-
 DxgiCapture::~DxgiCapture() { Shutdown(); }
 
 bool DxgiCapture::Initialize(unsigned int outputIndex) {
