@@ -20,7 +20,7 @@
 int main(int argc, char* argv[]) {
     unsigned int displayIndex = 0;
     unsigned int targetFps = 60;
-    unsigned int bitrateKbps = 12000;
+    unsigned int bitrateKbps = 12000;\n    std::uint32_t requestedPin = 0;\n    bool loopbackOnly = false;
     for (int i = 1; i < argc; ++i) {
         const std::string option(argv[i]);
         try {
@@ -43,7 +43,7 @@ int main(int argc, char* argv[]) {
         std::cerr << "FPS must be 15, 30, or 60.\n";
         return 2;
     }
-    if (bitrateKbps < 1000 || bitrateKbps > 50000 || displayIndex > 15) {
+    if (bitrateKbps < 1000 || bitrateKbps > 50000 || displayIndex > 15 ||\n        (requestedPin != 0 && (requestedPin < 100000 || requestedPin > 99999999))) {
         std::cerr << "Bitrate must be 1000..50000 Kbps and display index 0..15.\n";
         return 2;
     }
@@ -56,11 +56,11 @@ int main(int argc, char* argv[]) {
 
     std::random_device random;
     std::uniform_int_distribution<std::uint32_t> pinRange(100000, 999999);
-    const std::uint32_t pairingPin = pinRange(random);
+    const std::uint32_t pairingPin = requestedPin != 0 ? requestedPin : pinRange(random);
 
     sockaddr_in address{};
     address.sin_family = AF_INET;
-    address.sin_addr.s_addr = htonl(INADDR_ANY);
+    address.sin_addr.s_addr = htonl(loopbackOnly ? INADDR_LOOPBACK : INADDR_ANY);
     address.sin_port = htons(47990);
     if (bind(listener, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == SOCKET_ERROR ||
         listen(listener, 4) == SOCKET_ERROR) {
